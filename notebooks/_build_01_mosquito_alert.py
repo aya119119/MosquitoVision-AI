@@ -53,10 +53,8 @@ def verbatim_source(path: Path, names: Sequence[str]) -> str:
 md(r'''
 # MosquitoVision AI - Dataset B audit: AI Mosquito Alert Challenge Dataset 2023
 
-**Purpose.** Download the AI Mosquito Alert Challenge Dataset 2023 once, check it the same way MosqVision-3K was checked,
-and answer one question: **can it be an independent external test set for MosqVision?** (MosqVision-3K is said to contain
-1,234 Mosquito Alert images. That number is not verified yet, and step 4 measures it.) The notebook also saves a resized
-detection copy and genus crops to Drive, so later notebooks do not have to download 10 GB again.
+**Purpose.** Audit the verified AI Mosquito Alert Challenge Dataset 2023, measure its overlap with MosqVision-3K,
+prepare group-aware YOLO data, and optionally train/evaluate a mosquito detector in Colab.
 
 | Step | What it does |
 |---|---|
@@ -69,7 +67,8 @@ detection copy and genus crops to Drive, so later notebooks do not have to downl
 | 9 | Leakage-safe group-stratified 70/15/15 split (seed 42) |
 | 10 | YOLO export (single class `mosquito`, 640 px) + 224 px genus crops on Drive |
 | 11 | Figures |
-| 12 | `AUDIT_SUMMARY.json`, then a zip of the **reports only** (CSV + JSON + PNG, no dataset images), which is downloaded |
+| 12 | If enabled, checkpoint-aware YOLOv8 training, held-out test evaluation, per-image error analysis and model card |
+| 13 | Audit/training report, configuration, selected checkpoint and figures are zipped (no dataset images) and downloaded |
 
 **Source.** Zenodo record 15063886, DOI [10.5281/zenodo.15063886](https://doi.org/10.5281/zenodo.15063886), file
 `mosquito_dataset_ai_v1.zip`. The zip contains `images/` (10,357 `.jpeg`), `labels/annotations.csv`, `license.txt` and
@@ -82,25 +81,27 @@ CC BY-NC 4.0, so we follow the stricter file). That means:
 * **attribution**: credit the *Mosquito Alert Community* (www.mosquitoalert.com), e.g. "Mosquito Alert dataset, downloaded from
   https://doi.org/10.5281/zenodo.15063886, CC BY-NC-SA 4.0"
 
-**Runtime (estimate, not measured on Colab):** about 1-2 h on a free CPU runtime. Most of it is the download (speed depends on
-Zenodo), one pass over 10,357 full-resolution photos, and writing about 21,000 small files to Drive. A GPU is not needed; it
-only speeds up the optional embedding step. The real time per step is written to `AUDIT_SUMMARY.json` (`timings_s`).
-Keep the tab open. If the runtime restarts, use *Run all* again: finished steps are skipped (the Drive outputs survive a restart,
-but the local download does not).
+**Runtime:** not measured. The download is 10,359,797,585 bytes according to the official Zenodo record; wall time depends on
+network and Colab availability. A GPU is strongly recommended and required when `RUN_TRAINING=True`. If no GPU is assigned,
+the notebook warns clearly; change the single configuration cell to disable training to run the audit only.
+
+Training checkpoints and prepared YOLO data are saved on Drive for resume. The original archive/extracted images live on the
+Colab VM and may need to be downloaded again if that VM resets. Rerun cells from the top; existing valid Drive outputs and
+training checkpoints are reused. All actual timings are written by the run, not estimated as measured values.
 
 **Disk.** The zip and the extracted images (~21 GB at peak) stay on the Colab VM disk (`/content`), not on Drive (the free tier
 has 15 GB). Drive receives only about 1 GB (the 640 px copy and the crops).
 
-**What to send back:** the downloaded file `mosquito_alert_audit_results.zip`. Unzip it into the project as
-`audit_results/mosquito_alert_2023/`.
+**What to send back:** download `mosquito_alert_results.zip` at the end and place it in the local repository at
+`reports/dataset_audit/mosquito_alert_2023/`. The zip contains reports and, if training ran, model checkpoints; it does not
+contain source images or derived image datasets.
 
 *Scientific honesty: every number here is measured by this notebook. Results are **preliminary** until a person has looked at
 the duplicate and overlap galleries.*
 ''')
 
 code(r'''
-# ===== 1. CONFIG - edit only if your Drive layout is different =====
-# The environment variables exist only so the same code can be smoke-tested on a laptop; in Colab the defaults apply.
+# ===== 1. CONFIG - the only cell you may need to edit =====
 import os
 
 DRIVE_ROOT      = os.environ.get("MV_DRIVE_ROOT", "/content/drive/MyDrive/MosquitoVision")
@@ -110,6 +111,8 @@ YOLO_OUT        = f"{PROCESSED_DIR}/mosquito_alert_2023_640"
 CROPS_OUT       = f"{PROCESSED_DIR}/mosquito_alert_2023_crops224"
 CROPS_OTHER_OUT = f"{PROCESSED_DIR}/mosquito_alert_2023_crops224_other"   # Culiseta: a mosquito, but not one of the 3 target genera
 DRIVE_REPORTS   = f"{DRIVE_ROOT}/reports/dataset_audit/mosquito_alert_2023"  # backup copy of the small report files
+TRAINING_PROJECT = f"{DRIVE_ROOT}/models/detection/mosquito_alert_2023"
+TRAINING_NAME    = "yolov8n_grouped_v1"
 
 # The 10 GB zip and the extracted images live on the Colab VM disk: the free Drive quota (15 GB) cannot hold both.
 LOCAL_ROOT  = os.environ.get("MA_LOCAL_ROOT", "/content")
@@ -150,6 +153,25 @@ EMBEDDING_CANDIDATE_COSINE = 0.95              # heuristic: pairs above it are l
 RUN_EMBEDDINGS = os.environ.get("MA_RUN_EMBEDDINGS", "1") == "1"
 GALLERY_PAIRS = 16
 N_THREADS = min(8, 2 * (os.cpu_count() or 1))  # JPEG decoding releases Python's GIL, so threads give a real speed-up
+
+# Training uses the group-aware held-out split. Suspected overlaps with MosqVision-3K are excluded from ALL splits.
+RUN_TRAINING = True                            # set False to run the full audit and dataset export without training
+EXCLUDE_MOSQVISION_OVERLAP = True              # excludes images whose perceptual-hash group also appears in MosqVision-3K
+EXCLUDE_EMBEDDING_CANDIDATES = False           # embedding matches are uncalibrated: listed for human review, not removed
+ULTRALYTICS_VERSION = "8.4.210"                # tested with NumPy 2.4; 8.3.x calls np.trapz, which NumPy 2.4 removed
+YOLO_MODEL = "yolov8n.pt"                      # YOLOv8 nano is a resource-conscious baseline
+YOLO_EPOCHS = 30                               # initial training budget; checkpoints are saved to Drive
+YOLO_IMGSZ = 640
+YOLO_BATCH = -1                                # Ultralytics automatic batch sizing on the selected GPU
+YOLO_WORKERS = 2                               # conservative for Colab/Drive
+YOLO_PATIENCE = 8
+YOLO_DEVICE = 0                                # Colab GPU 0; training stops with a clear error if no GPU is available
+YOLO_EVAL_CONF = 0.25
+YOLO_EVAL_IOU = 0.50
+RESUME_TRAINING = True                         # resume a partial Drive checkpoint instead of starting over
+# Training reads images from the fast Colab disk (reading ~10k files from Drive every epoch is very slow);
+# checkpoints are still written to Drive after every epoch.
+LOCAL_TRAIN_DIR = f"{LOCAL_ROOT}/ma_yolo_local"
 ''')
 
 code(r'''
@@ -173,11 +195,13 @@ import requests
 import PIL
 from PIL import Image
 from scipy.fft import dctn
+from scipy.ndimage import laplace
 import matplotlib
 if not IN_COLAB:
     matplotlib.use("Agg")               # no screen in the smoke test
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
+import torch
 
 # force=True because Colab installs its own logging handler, which would otherwise swallow our messages
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S", force=True)
@@ -221,6 +245,62 @@ def save_csv(df: pd.DataFrame, name: str) -> None:
 
 
 print("Colab:", IN_COLAB, "| threads:", N_THREADS, "| local work dir:", WORK, "| reports:", REPORTS)
+CUDA_AVAILABLE = torch.cuda.is_available()
+if CUDA_AVAILABLE:
+    print("GPU available:", torch.cuda.get_device_name(0), "| CUDA:", torch.version.cuda)
+else:
+    log.warning("No GPU detected. Audit can run on CPU, but YOLO training is disabled until a GPU runtime is selected.")
+''')
+
+md(r'''
+## Choose a GPU runtime before running all cells
+
+In Colab choose **Runtime → Change runtime type → T4 GPU** (or another available GPU), then **Save**.
+The next cell checks the runtime. An unavailable GPU does not prevent the dataset audit, but the training cell will stop
+with a clear message if training is enabled. To audit without training, set `RUN_TRAINING = False` in the single config cell.
+
+The notebook installs a pinned Ultralytics version after checking the runtime. Training artifacts are written to Google Drive
+after every epoch so an interrupted run can resume.
+
+If a previous run changed NumPy and then failed during import, first choose **Runtime → Disconnect and delete runtime**.
+That discards the inconsistent VM packages. Upload the updated notebook into a fresh GPU runtime before choosing **Run all**.
+''')
+
+code(r'''
+# ===== 2d. PINNED TRAINING PACKAGE + GPU CHECK =====
+import subprocess
+import sys
+
+# Colab already supplies a coordinated NumPy/PyTorch/OpenCV stack. Installing all
+# Ultralytics dependencies can downgrade NumPy and break packages already loaded in this kernel.
+NUMPY_VERSION_BEFORE_INSTALL = np.__version__
+subprocess.check_call([
+    sys.executable, "-m", "pip", "install", "--quiet", "--no-deps",
+    f"ultralytics=={ULTRALYTICS_VERSION}", "ultralytics-thop>=2.2.4", "ultralytics-platform", "nvidia-ml-py",
+])
+try:
+    import polars  # noqa: F401  (needed by Ultralytics; usually preinstalled in Colab, has no NumPy dependency)
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "polars"])
+os.environ["YOLO_AUTOINSTALL"] = "false"     # stop Ultralytics from pip-installing packages by itself mid-run
+if np.__version__ != NUMPY_VERSION_BEFORE_INSTALL:
+    raise RuntimeError(
+        "The pinned training package changed NumPy unexpectedly. Choose Runtime → Disconnect and delete runtime, "
+        "then open the updated notebook in a fresh GPU runtime."
+    )
+try:
+    import cv2
+    import ultralytics
+except Exception as exc:
+    raise RuntimeError(
+        "Ultralytics could not import with Colab's existing packages. Choose Runtime → Disconnect and delete runtime, "
+        "then run the updated notebook in a fresh GPU runtime. The install cell intentionally does not replace "
+        "NumPy, PyTorch, or OpenCV."
+    ) from exc
+print("NumPy preserved:", np.__version__, "| OpenCV:", cv2.__version__)
+print("Ultralytics:", ultralytics.__version__)
+if RUN_TRAINING and not CUDA_AVAILABLE:
+    print("WARNING: GPU training is enabled but no CUDA GPU is attached. The training cell will stop; select a GPU runtime.")
 ''')
 
 code("# ===== 2b. TESTED HELPERS - copied VERBATIM from the project package (do not edit them here) =====\n"
@@ -358,12 +438,19 @@ def download_with_resume(url: str, dest: Path, expected_size: int, max_attempts:
 
 
 rec = load_zenodo_record(ZENODO_API, WORK / "zenodo_record.json")
+if rec.get("id") != 15063886 or rec.get("doi") != "10.5281/zenodo.15063886":
+    raise RuntimeError(
+        f"Unexpected Zenodo record identity: id={rec.get('id')!r}, doi={rec.get('doi')!r}. "
+        "Expected the verified AI Mosquito Alert Challenge Dataset 2023 record 15063886."
+    )
 shutil.copyfile(WORK / "zenodo_record.json", REPORTS / "zenodo_record.json")
 files_by_key = {f["key"]: f for f in rec["files"]}
 print("Zenodo:", rec.get("doi"), "|", rec["metadata"].get("title"), "| metadata licence id:", rec["metadata"].get("license"))
 for f in rec["files"]:
     print(f"   {f['key']:32s} {int(f['size']) / 1e9:8.3f} GB   {f['checksum']}")
 entry = files_by_key[ZIP_KEY]
+if not entry.get("checksum", "").startswith("md5:"):
+    raise RuntimeError(f"Zenodo did not provide the expected MD5 checksum for {ZIP_KEY}.")
 EXPECTED_MD5 = entry["checksum"].split(":", 1)[1]
 EXPECTED_SIZE = int(entry["size"])
 
@@ -390,7 +477,12 @@ else:
         raise RuntimeError(f"md5 mismatch: got {zip_md5}, Zenodo says {EXPECTED_MD5}. The file was deleted; re-run this cell.")
     print("md5 OK:", zip_md5)
     with zipfile.ZipFile(zp) as z:
-        z.extractall(EXTRACT_DIR)                       # zipfile drops '..' and absolute parts of member names
+        destination = Path(EXTRACT_DIR).resolve()
+        for member in z.infolist():
+            target = (destination / member.filename).resolve()
+            if target != destination and destination not in target.parents:
+                raise RuntimeError(f"Unsafe path in official archive: {member.filename!r}")
+        z.extractall(destination)
     marker.write_text(json.dumps({"zip_md5": zip_md5, "expected_md5": EXPECTED_MD5, "size": zp.stat().st_size}))
     zp.unlink()                                         # free 10 GB of VM disk: the extracted files are all we need
     print("Extracted to", EXTRACT_DIR, "and deleted the zip.")
@@ -412,10 +504,19 @@ print("\nFolder tree:")
 print_tree(Path(EXTRACT_DIR))
 lic = sorted(Path(EXTRACT_DIR).rglob("license.txt"))
 if lic:
-    print("\nlicense.txt:\n" + lic[0].read_text(encoding="utf-8-sig"))
+    license_text = lic[0].read_text(encoding="utf-8-sig")
+    if "CC BY-NC-SA 4.0" not in license_text:
+        raise RuntimeError(
+            "The archive license.txt does not confirm the expected CC BY-NC-SA 4.0 terms. "
+            "Stop and review the license before using or training on this dataset."
+        )
+    print("\nlicense.txt:\n" + license_text)
     shutil.copyfile(lic[0], REPORTS / "license.txt")
 else:
-    print("WARNING: license.txt not found in the archive")
+    raise RuntimeError(
+        "The verified Zenodo record describes license.txt, but it was not found in the downloaded archive. "
+        "Stop and verify the source archive before continuing."
+    )
 SUMMARY["download"]["license_txt_found"] = bool(lic)
 tick("download_extract", t_step)
 ''')
@@ -432,11 +533,37 @@ if missing_cols:
                        f"{EXPECTED_COLUMNS}. Missing: {missing_cols}. Adapt EXPECTED_COLUMNS before continuing.")
 print("columns:", list(ann_raw.columns), "| rows:", len(ann_raw))
 
-# The description promises one box per image. If that is not true, keep the first row and report how many were dropped.
+# The official description says one box per image. Do not silently discard a second/conflicting annotation.
 n_dup_rows = int(ann_raw.duplicated("img_fName").sum())
 if n_dup_rows:
-    log.warning(f"{n_dup_rows} images have more than one row; keeping the first box of each")
-ann = ann_raw.drop_duplicates("img_fName", keep="first").reset_index(drop=True)
+    examples = ann_raw.loc[ann_raw.duplicated("img_fName", keep=False), "img_fName"].head(10).tolist()
+    raise RuntimeError(
+        f"Unexpected duplicate image rows in annotations.csv ({n_dup_rows}); refusing to discard boxes. "
+        f"Examples: {examples}"
+    )
+ann = ann_raw.copy().reset_index(drop=True)
+numeric_columns = ["img_w", "img_h", "bbx_xtl", "bbx_ytl", "bbx_xbr", "bbx_ybr"]
+for column in numeric_columns:
+    ann[column] = pd.to_numeric(ann[column], errors="coerce")
+bad_numeric = ann[numeric_columns].isna().any(axis=1)
+if bad_numeric.any():
+    raise RuntimeError(
+        "Annotation image dimensions/box coordinates contain missing or non-numeric values. "
+        f"Examples: {ann.loc[bad_numeric, ['img_fName', *numeric_columns]].head(10).to_dict('records')}"
+    )
+unmapped_labels = sorted(set(ann.class_label.dropna().astype(str)) - set(TAXONOMY_TO_GENUS))
+if unmapped_labels:
+    raise RuntimeError(
+        "Found class labels without an explicit taxonomy mapping; inspect them before exporting data: "
+        f"{unmapped_labels}"
+    )
+duplicate_stems = ann.img_fName.map(lambda name: Path(str(name)).stem).duplicated(keep=False)
+if duplicate_stems.any():
+    examples = ann.loc[duplicate_stems, "img_fName"].head(10).tolist()
+    raise RuntimeError(
+        "Different annotation filenames map to the same output image stem, which would overwrite data: "
+        f"{examples}. Inspect the archive before changing the export naming rule."
+    )
 
 IMAGES_DIR = csvs[0].parent.parent / "images"          # documented layout: images/ next to labels/
 if not IMAGES_DIR.is_dir():
@@ -493,6 +620,14 @@ def process_one(r) -> Tuple[dict, Optional[np.ndarray]]:
         small = im.resize((max(1, round(w * s)), max(1, round(h * s))), Image.LANCZOS, reducing_gap=3.0) if s < 1 else im
         small.save(WORK / "img640" / f"{Path(r.img_fName).stem}.jpg", quality=JPEG_QUALITY)
         rec.update(w640=small.size[0], h640=small.size[1])
+        quality_image = small.copy()
+        quality_image.thumbnail((128, 128), Image.LANCZOS)
+        quality_gray = np.asarray(quality_image.convert("L"), dtype=np.float32)
+        rec.update(
+            brightness_mean=float(quality_gray.mean()),
+            contrast_std=float(quality_gray.std()),
+            sharpness_laplacian_variance=float(laplace(quality_gray).var()),
+        )
         hashes = [dihedral_phashes(shrink(small))]
         if has_box:
             hashes.append(dihedral_phashes(shrink(im.crop((x0, y0, x1, y1)))))
@@ -512,7 +647,14 @@ CACHE_TABLE, CACHE_HASH = WORK / "per_image.csv", WORK / "hashes.npz"
 cached = CACHE_TABLE.exists() and CACHE_HASH.exists()
 if cached:
     img = pd.read_csv(CACHE_TABLE, keep_default_na=False, na_values=[""])
-    cached = img.img_fName.tolist() == ann.img_fName.tolist()   # cache is valid only for exactly the same rows
+    needed_cache_columns = {
+        "img_fName", "decode_ok", "md5", "w", "h", "box_status",
+        "brightness_mean", "contrast_std", "sharpness_laplacian_variance",
+    }
+    cached = (
+        img.img_fName.tolist() == ann.img_fName.tolist()
+        and needed_cache_columns.issubset(img.columns)
+    )   # old caches are invalid if they lack any newly audited fields
 if cached:
     H = np.unpackbits(np.load(CACHE_HASH)["packed"], axis=-1).astype(bool)
     print(f"Loaded the cached per-image table and hashes for {len(img)} images (delete {WORK} to recompute).")
@@ -563,6 +705,26 @@ size_stats.columns = ["_".join(c) for c in size_stats.columns]
 save_csv(size_stats.reset_index(), "image_size_stats.csv")
 size_check = df.size_check.value_counts().rename_axis("size_check").reset_index(name="images")
 save_csv(size_check, "size_check_counts.csv"); print(size_check.to_string(index=False))
+
+# Descriptive quality indicators are not pass/fail thresholds and are not biological labels.
+quality_stats = (ok.groupby("class_label")[["brightness_mean", "contrast_std", "sharpness_laplacian_variance"]]
+                 .describe(percentiles=[.05, .5, .95]).round(3))
+quality_stats.columns = ["_".join(c) for c in quality_stats.columns]
+save_csv(quality_stats.reset_index(), "image_quality_stats.csv")
+save_csv(ok[["img_fName", "class_label", "brightness_mean", "contrast_std",
+             "sharpness_laplacian_variance"]], "per_image_quality_diagnostics.csv")
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+for ax, metric, title in zip(
+    axes,
+    ("brightness_mean", "contrast_std", "sharpness_laplacian_variance"),
+    ("Mean brightness (0-255)", "Grayscale contrast (std)", "Laplacian variance (sharpness proxy)"),
+):
+    ok.boxplot(column=metric, by="class_label", ax=ax, grid=False, rot=35)
+    ax.set_title(title)
+    ax.set_xlabel("Original dataset class")
+fig.suptitle("Descriptive image-quality indicators (not quality labels)")
+fig.tight_layout()
+show(fig, "image_quality_diagnostics.png")
 
 # --- boxes: checked against the CSV size (step 4) and the real size (step 5)
 box_counts = (df.groupby(["box_inside_csv_dims", "box_status"], dropna=False).size().reset_index(name="images"))
@@ -830,7 +992,18 @@ code(r'''
 t_step = time.time()
 import yaml
 
-exp = df[(df.split != "excluded_unreadable") & (df.box_status != "invalid")].copy()
+eligible = (df.split != "excluded_unreadable") & (df.box_status != "invalid")
+if EXCLUDE_MOSQVISION_OVERLAP:
+    overlap = df["overlap_group"].fillna(False).astype(bool)
+    if EXCLUDE_EMBEDDING_CANDIDATES:
+        overlap |= df["overlap_embedding_candidate"].fillna(False).astype(bool)
+    print("Excluding", int(overlap.sum()), "Mosquito Alert images flagged as cross-dataset overlap candidates from YOLO train/val/test.")
+    eligible &= ~overlap
+else:
+    print("WARNING: cross-dataset overlap candidates are retained in the YOLO dataset by configuration.")
+exp = df[eligible].copy()
+if not len(exp):
+    raise RuntimeError("No valid YOLO samples remain after applying the overlap policy.")
 # YOLO labels are normalised (0-1) by the image size, so they are the same for the original and the 640 px copy.
 exp["cx"] = (exp.x0 + exp.x1) / 2 / exp.w
 exp["cy"] = (exp.y0 + exp.y1) / 2 / exp.h
@@ -915,6 +1088,8 @@ if any(per_split.get(s, 0) != expected.get(s, 0) for s in ["train", "val", "test
     log.warning(f"YOLO folder counts {per_split} differ from this run {expected}: delete {YOLO_OUT} and re-run step 10")
 SUMMARY["export"] = {"yolo_dir": YOLO_OUT, "crops_dir": CROPS_OUT, "crops_other_dir": CROPS_OTHER_OUT,
                      "exported_images": len(exp), "excluded_invalid_box": int((df.box_status == "invalid").sum()),
+                     "excluded_mosqvision_overlap_candidates": int((~eligible & (df.split != "excluded_unreadable") &
+                                                                       (df.box_status != "invalid")).sum()),
                      "yolo_images_per_split": per_split, "long_side_px": YOLO_LONG_SIDE, "jpeg_quality": JPEG_QUALITY,
                      "crop": f"square, side = longest box side x {1 + CROP_MARGIN}, resized to {CROP_SIZE} px",
                      "written": written.to_dict("records")}
@@ -1036,12 +1211,375 @@ if MV_OK:
 ''')
 
 code(r'''
-# ===== 12. AUDIT_SUMMARY.json + environment, zip the REPORTS folder only (no dataset images), download =====
+# ===== 11b. AUDIT-ONLY BACKUP (saved before training, so the audit is never lost if training stops) =====
+(REPORTS / "AUDIT_SUMMARY.json").write_text(json.dumps(SUMMARY, indent=2, default=jsonable))
+Path(DRIVE_REPORTS).mkdir(parents=True, exist_ok=True)
+audit_zip = shutil.make_archive(str(Path(LOCAL_ROOT) / "mosquito_alert_audit_only"), "zip", root_dir=REPORTS)
+shutil.copy2(audit_zip, Path(DRIVE_REPORTS) / Path(audit_zip).name)
+print("Audit results saved to Drive:", Path(DRIVE_REPORTS) / Path(audit_zip).name)
+''')
+
+md(r'''
+## Phase 12 — Train and evaluate the YOLOv8 baseline (GPU required)
+
+The detector uses one class, `mosquito`. The internal test split is grouped by exact/near-duplicate image groups.
+Suspected MosqVision-3K overlaps (perceptual-hash matches) are excluded from all exported splits by default;
+embedding-only matches are listed for your review and kept. The official CSV has no specimen,
+collector, or source-series identifier, so image-level pHash grouping is the strongest available proxy; it is not true
+source-aware sampling. Review the overlap galleries and manifest before interpreting external performance.
+
+Checkpoints and run logs are written directly to Google Drive after every epoch. If Colab disconnects, reconnect Drive,
+run cells from the top, then rerun this cell: it resumes `last.pt` from the saved training run. Keep the same training
+configuration when resuming. `best.pt` and evaluation metrics are copied into the final results package.
+
+This is a research baseline, not a claim that training has already happened. Images without mosquitoes are not included
+in this archive, so this dataset alone cannot measure false positives on mosquito-free backgrounds.
+''')
+
+code(r'''
+# ===== 12. CHECKPOINT-AWARE YOLOV8 TRAINING + HELD-OUT TEST EVALUATION =====
+import csv
+import hashlib
+import shutil
+from PIL import ImageDraw
+
+TRAINING_STATUS = "not_requested"
+TRAINING_RUN_DIR = Path(TRAINING_PROJECT) / TRAINING_NAME
+TRAINING_REPORT_DIR = REPORTS / "training"
+TRAINING_REPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+TRAINING_CONFIG = {
+    "model": YOLO_MODEL,
+    "epochs": YOLO_EPOCHS,
+    "imgsz": YOLO_IMGSZ,
+    "batch": YOLO_BATCH,
+    "workers": YOLO_WORKERS,
+    "patience": YOLO_PATIENCE,
+    "device": YOLO_DEVICE,
+    "seed": SEED,
+    "dataset_yaml": str(Path(LOCAL_TRAIN_DIR) / "data.yaml"),
+    "exclude_mosqvision_overlap_candidates": EXCLUDE_MOSQVISION_OVERLAP,
+    "exclude_embedding_candidates": EXCLUDE_EMBEDDING_CANDIDATES,
+    "test_confidence_threshold_for_error_analysis": YOLO_EVAL_CONF,
+    "test_iou_threshold_for_error_analysis": YOLO_EVAL_IOU,
+    "ultralytics_version": ultralytics.__version__,
+}
+(TRAINING_REPORT_DIR / "training_config.json").write_text(json.dumps(TRAINING_CONFIG, indent=2))
+
+
+def _read_completed_epochs(results_csv: Path) -> int:
+    """Count recorded training epochs, or return zero when no run log exists yet."""
+    if not results_csv.is_file():
+        return 0
+    with results_csv.open(newline="", encoding="utf-8") as handle:
+        return max(0, sum(1 for _ in csv.DictReader(handle)))
+
+
+if not RUN_TRAINING:
+    TRAINING_STATUS = "skipped_by_configuration"
+    print("Training skipped by RUN_TRAINING=False. Audit and YOLO data export are still included.")
+elif not CUDA_AVAILABLE:
+    TRAINING_STATUS = "skipped_no_gpu"
+    log.warning("Training was not run because no CUDA GPU is available. Select a GPU runtime and rerun this cell.")
+else:
+    from ultralytics import YOLO
+
+    # Rebuild the training copy on the local disk from this run's table (exactly the exported images, no stale files)
+    local_root = Path(LOCAL_TRAIN_DIR)
+    shutil.rmtree(local_root, ignore_errors=True)
+    for r in exp.itertuples(index=False):
+        stem = Path(r.img_fName).stem
+        copy_if_missing(WORK / "img640" / f"{stem}.jpg", local_root / "images" / r.split / f"{stem}.jpg")
+        label_path = local_root / "labels" / r.split / f"{stem}.txt"
+        label_path.parent.mkdir(parents=True, exist_ok=True)
+        label_path.write_text(f"0 {r.cx:.6f} {r.cy:.6f} {r.bw:.6f} {r.bh:.6f}\n")
+    data_yaml_path = local_root / "data.yaml"
+    data_yaml_path.write_text(yaml.safe_dump({**data_yaml, "path": str(local_root)}, sort_keys=False))
+    required_split_dirs = [local_root / "images" / name for name in ("train", "val", "test")]
+    empty_splits = [str(path) for path in required_split_dirs if not any(path.glob("*.jpg"))]
+    if not data_yaml_path.is_file() or empty_splits:
+        raise RuntimeError(
+            "YOLO dataset export is incomplete. Missing data.yaml or images in split directories: "
+            f"{empty_splits}. Rerun the dataset export cell and inspect the split manifest."
+        )
+
+    run_config_path = TRAINING_RUN_DIR / "mosquitovision_training_config.json"
+    run_config_path.parent.mkdir(parents=True, exist_ok=True)
+    if run_config_path.exists():
+        previous_config = json.loads(run_config_path.read_text())
+        if RESUME_TRAINING and previous_config != TRAINING_CONFIG:
+            raise RuntimeError(
+                "The saved run uses a different training configuration. Keep the original settings to resume, "
+                "or set RESUME_TRAINING=False and choose a new TRAINING_NAME in the single config cell."
+            )
+    else:
+        run_config_path.write_text(json.dumps(TRAINING_CONFIG, indent=2))
+
+    last_checkpoint = TRAINING_RUN_DIR / "weights" / "last.pt"
+    best_checkpoint = TRAINING_RUN_DIR / "weights" / "best.pt"
+    done_marker = TRAINING_RUN_DIR / "mosquitovision_training_finished.json"
+    recorded_epochs = _read_completed_epochs(TRAINING_RUN_DIR / "results.csv")
+
+    def _is_finished(checkpoint: Path) -> bool:
+        """A finished run cannot be resumed: Ultralytics strips the optimiser and sets epoch to -1 when it ends."""
+        epoch = torch.load(checkpoint, map_location="cpu", weights_only=False).get("epoch", -1)
+        return epoch < 0 or epoch + 1 >= YOLO_EPOCHS
+
+    if RESUME_TRAINING and best_checkpoint.is_file() and (
+            done_marker.is_file() or (last_checkpoint.is_file() and _is_finished(last_checkpoint))):
+        print(f"Training already finished ({recorded_epochs} epochs recorded); reusing the saved checkpoint.")
+        TRAINING_STATUS = "reused_completed_run"
+    elif RESUME_TRAINING and last_checkpoint.is_file():
+        print(f"Resuming the saved training run after {recorded_epochs} recorded epochs: {last_checkpoint}")
+        model = YOLO(str(last_checkpoint))
+        model.train(resume=True)
+        TRAINING_STATUS = "resumed"
+    else:
+        print(f"Starting YOLOv8 training on {torch.cuda.get_device_name(0)}.")
+        model = YOLO(YOLO_MODEL)
+        model.train(
+            data=str(data_yaml_path),
+            epochs=YOLO_EPOCHS,
+            imgsz=YOLO_IMGSZ,
+            batch=YOLO_BATCH,
+            workers=YOLO_WORKERS,
+            patience=YOLO_PATIENCE,
+            device=YOLO_DEVICE,
+            project=str(Path(TRAINING_PROJECT)),
+            name=TRAINING_NAME,
+            seed=SEED,
+            deterministic=True,
+            save=True,
+            save_period=-1,          # last.pt is still written every epoch; no extra per-epoch copies on Drive
+            plots=False,
+            exist_ok=True,
+        )
+        TRAINING_STATUS = "trained"
+
+    if not best_checkpoint.is_file() and not last_checkpoint.is_file():
+        raise RuntimeError(
+            f"Training returned without a checkpoint in {TRAINING_RUN_DIR}. "
+            "Check the Colab output and available Drive space before continuing."
+        )
+    done_marker.write_text(json.dumps({"status": TRAINING_STATUS,
+                                       "epochs_recorded": _read_completed_epochs(TRAINING_RUN_DIR / "results.csv")}))
+    inference_checkpoint = best_checkpoint if best_checkpoint.is_file() else last_checkpoint
+    detector = YOLO(str(inference_checkpoint))
+
+    print("Evaluating the untouched held-out test split...")
+    test_metrics = detector.val(
+        data=str(data_yaml_path),
+        split="test",
+        imgsz=YOLO_IMGSZ,
+        device=YOLO_DEVICE,
+        plots=True,
+        project=str(TRAINING_REPORT_DIR),
+        name="held_out_test",
+        exist_ok=True,
+    )
+    # Ultralytics' val_batch*.jpg previews contain dataset photos; the results package must not carry source images.
+    for preview in (TRAINING_REPORT_DIR / "held_out_test").glob("*.jpg"):
+        preview.unlink()
+    metric_values = {
+        str(key): float(value.item() if hasattr(value, "item") else value)
+        for key, value in test_metrics.results_dict.items()
+        if isinstance(value, (int, float)) or hasattr(value, "item")
+    }
+
+    # One-to-one greedy IoU matching gives interpretable per-image TP/FP/FN records at the fixed audit threshold.
+    def _box_iou_one_to_many(box: np.ndarray, boxes: np.ndarray) -> np.ndarray:
+        """Intersection over union for one xyxy box against an array of xyxy boxes."""
+        if len(boxes) == 0:
+            return np.zeros(0, dtype=np.float32)
+        left_top = np.maximum(box[:2], boxes[:, :2])
+        right_bottom = np.minimum(box[2:], boxes[:, 2:])
+        intersection = np.prod(np.maximum(right_bottom - left_top, 0), axis=1)
+        area_one = np.prod(np.maximum(box[2:] - box[:2], 0))
+        area_many = np.prod(np.maximum(boxes[:, 2:] - boxes[:, :2], 0), axis=1)
+        union = area_one + area_many - intersection
+        return np.divide(intersection, union, out=np.zeros_like(intersection), where=union > 0)
+
+    test_rows = exp[exp.split == "test"].copy()
+    test_paths = {
+        str((local_root / "images" / "test" / f"{Path(row.img_fName).stem}.jpg").resolve()): row
+        for row in test_rows.itertuples(index=False)
+    }
+    test_rows_by_path = {path: row for path, row in test_paths.items()}
+    error_rows = []
+    gallery_items = []
+    def _predict_in_chunks(paths: List[str], chunk: int = 16):
+        """Predict a few images at a time: Ultralytics treats a whole Python list as ONE batch (GPU out of memory)."""
+        for start in range(0, len(paths), chunk):
+            yield from detector.predict(source=paths[start:start + chunk], imgsz=YOLO_IMGSZ, device=YOLO_DEVICE,
+                                        conf=YOLO_EVAL_CONF, verbose=False)
+
+    for result in _predict_in_chunks(list(test_paths)):
+        image_path = str(Path(result.path).resolve())
+        if image_path not in test_rows_by_path:
+            raise RuntimeError(f"Prediction returned an image outside the held-out test manifest: {result.path}")
+        row = test_rows_by_path[image_path]
+        if result.boxes is None:
+            pred_boxes = np.zeros((0, 4), dtype=np.float32)
+            pred_conf = np.zeros(0, dtype=np.float32)
+        else:
+            pred_boxes = result.boxes.xyxy.detach().cpu().numpy().astype(np.float32)
+            pred_conf = result.boxes.conf.detach().cpu().numpy().astype(np.float32)
+        gt_box = np.array([row.x0_640, row.y0_640, row.x1_640, row.y1_640], dtype=np.float32)
+        matched = set()
+        true_positives = 0
+        for index in np.argsort(-pred_conf):
+            ious = _box_iou_one_to_many(pred_boxes[index], gt_box.reshape(1, 4))
+            if ious[0] >= YOLO_EVAL_IOU and true_positives == 0:
+                true_positives += 1
+                matched.add(int(index))
+        false_positives = len(pred_boxes) - len(matched)
+        false_negatives = 1 - true_positives
+        error_rows.append({
+            "img_fName": row.img_fName,
+            "split": "test",
+            "class_label": row.class_label,
+            "group": row.group,
+            "overlap_phash": bool(row.overlap_phash),
+            "gt_x0": float(row.x0_640),
+            "gt_y0": float(row.y0_640),
+            "gt_x1": float(row.x1_640),
+            "gt_y1": float(row.y1_640),
+            "n_predictions": int(len(pred_boxes)),
+            "true_positives_iou50": int(true_positives),
+            "false_positives_iou50": int(false_positives),
+            "false_negatives_iou50": int(false_negatives),
+            "max_prediction_confidence": float(pred_conf.max()) if len(pred_conf) else None,
+            "best_iou": float(_box_iou_one_to_many(gt_box, pred_boxes).max()) if len(pred_boxes) else 0.0,
+        })
+        if false_positives or false_negatives:
+            gallery_items.append((false_positives + false_negatives, image_path, row, pred_boxes, pred_conf))
+
+    if len(error_rows) != len(test_paths):
+        raise RuntimeError(
+            f"Test inference returned {len(error_rows)} rows for {len(test_paths)} manifest images."
+        )
+    error_frame = pd.DataFrame(error_rows)
+    error_frame.to_csv(TRAINING_REPORT_DIR / "per_image_test_error_analysis.csv", index=False)
+    error_summary = {
+        "test_images": int(len(error_frame)),
+        "images_with_false_positive_or_false_negative": int(
+            ((error_frame.false_positives_iou50 > 0) | (error_frame.false_negatives_iou50 > 0)).sum()
+        ),
+        "true_positives_iou50": int(error_frame.true_positives_iou50.sum()),
+        "false_positives_iou50": int(error_frame.false_positives_iou50.sum()),
+        "false_negatives_iou50": int(error_frame.false_negatives_iou50.sum()),
+        "matching_rule": (
+            f"one ground-truth box per image, confidence >= {YOLO_EVAL_CONF}, IoU >= {YOLO_EVAL_IOU}"
+        ),
+        "limitation": "No verified mosquito-free images are supplied; background false-positive performance is unmeasured.",
+    }
+    (TRAINING_REPORT_DIR / "per_image_test_error_summary.json").write_text(
+        json.dumps(error_summary, indent=2)
+    )
+    error_frame.groupby("class_label", dropna=False)[
+        ["true_positives_iou50", "false_positives_iou50", "false_negatives_iou50"]
+    ].sum().to_csv(TRAINING_REPORT_DIR / "per_class_test_error_counts.csv")
+
+    if gallery_items:
+        gallery_items.sort(key=lambda item: (-item[0], item[1]))
+        gallery_items = gallery_items[:16]
+        fig, axes = plt.subplots(4, 4, figsize=(16, 16))
+        for ax, item in zip(axes.flat, gallery_items):
+            _, image_path, row, pred_boxes, pred_conf = item
+            image = Image.open(image_path).convert("RGB")
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((row.x0_640, row.y0_640, row.x1_640, row.y1_640), outline="#00c853", width=3)
+            for box, confidence in zip(pred_boxes, pred_conf):
+                draw.rectangle(tuple(float(v) for v in box), outline="#ff1744", width=3)
+                draw.text((float(box[0]), float(box[1])), f"{confidence:.2f}", fill="#ff1744")
+            ax.imshow(image)
+            ax.set_title(f"{row.img_fName}\nGT green · prediction red", fontsize=8)
+            ax.axis("off")
+        for ax in axes.flat[len(gallery_items):]:
+            ax.axis("off")
+        fig.suptitle("Held-out detection errors at IoU 0.50", fontsize=15)
+        fig.tight_layout()
+        fig.savefig(TRAINING_REPORT_DIR / "held_out_error_gallery.png", dpi=130, bbox_inches="tight")
+        plt.close(fig)
+
+    # Preserve the selected weights and trainer-generated plots in the small results package, not the image dataset.
+    checkpoint_dir = TRAINING_REPORT_DIR / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    for checkpoint in (best_checkpoint, last_checkpoint):
+        if checkpoint.is_file():
+            shutil.copy2(checkpoint, checkpoint_dir / checkpoint.name)
+    results_csv = TRAINING_RUN_DIR / "results.csv"
+    if results_csv.is_file():
+        shutil.copy2(results_csv, TRAINING_REPORT_DIR / "training_history.csv")
+    plot_dir = TRAINING_REPORT_DIR / "training_plots"
+    plot_dir.mkdir(parents=True, exist_ok=True)
+    for plot_path in TRAINING_RUN_DIR.glob("*.png"):
+        shutil.copy2(plot_path, plot_dir / plot_path.name)
+
+    training_record = {
+        "status": TRAINING_STATUS,
+        "training_config": TRAINING_CONFIG,
+        "checkpoint_used_for_evaluation": inference_checkpoint.name,
+        "held_out_test_metrics": metric_values,
+        "held_out_error_analysis": error_summary,
+        "training_run_directory_on_drive": str(TRAINING_RUN_DIR),
+        "test_evaluation_directory": str(TRAINING_REPORT_DIR / "held_out_test"),
+    }
+    (TRAINING_REPORT_DIR / "training_and_test_metrics.json").write_text(
+        json.dumps(training_record, indent=2)
+    )
+    model_card = {
+        "model": "Ultralytics YOLOv8n single-class mosquito detector",
+        "status": TRAINING_STATUS,
+        "dataset": "AI Mosquito Alert Challenge Dataset 2023, Zenodo 15063886",
+        "dataset_doi": "10.5281/zenodo.15063886",
+        "dataset_license": "CC BY-NC-SA 4.0",
+        "attribution": "Mosquito Alert Community (www.mosquitoalert.com)",
+        "training_software": "Ultralytics",
+        "training_software_license": "AGPL-3.0",
+        "model_license_restriction": "Non-commercial use and share-alike obligations apply to this dataset-derived model.",
+        "training_split": "Group-aware train split after excluding flagged MosqVision-3K overlap candidates.",
+        "validation_split": "Group-aware val split.",
+        "test_split": "Group-aware held-out test split; overlap candidates excluded by default.",
+        "source_grouping_limit": "The dataset CSV has no specimen/source ID; md5 and dihedral pHash are proxies, not source-aware identifiers.",
+        "metrics": metric_values,
+        "limitations": [
+            "One annotated box per image; additional mosquitoes may be unlabelled.",
+            "No mosquito-free images are provided, so background false-positive performance is not measured.",
+            "Anopheles and aegypti have very small documented sample counts; report class-wise uncertainty.",
+            "Model estimates require external review and are not confirmed identifications.",
+        ],
+    }
+    (TRAINING_REPORT_DIR / "model_card.json").write_text(json.dumps(model_card, indent=2))
+    SUMMARY["training"] = training_record
+    print("Training status:", TRAINING_STATUS)
+    print("Held-out test metrics:", json.dumps(metric_values, indent=2))
+    print("Per-image error summary:", json.dumps(error_summary, indent=2))
+
+if TRAINING_STATUS in {"skipped_by_configuration", "skipped_no_gpu"}:
+    SUMMARY["training"] = {
+        "status": TRAINING_STATUS,
+        "reason": (
+            "RUN_TRAINING=False in the configuration cell."
+            if TRAINING_STATUS == "skipped_by_configuration"
+            else "No CUDA GPU was detected; audit and dataset export completed without training."
+        ),
+        "metrics": None,
+    }
+    (TRAINING_REPORT_DIR / "training_status.json").write_text(
+        json.dumps(SUMMARY["training"], indent=2)
+    )
+''')
+
+code(r'''
+# ===== 13. FINAL REPORT + ENVIRONMENT + DRIVE BACKUP + DOWNLOADABLE RESULTS ZIP =====
 import sklearn, scipy
 SUMMARY["settings"] = {"near_dup_max_hamming": NEAR_DUP_MAX_HAMMING, "split_fractions": SPLIT_FRACTIONS, "seed": SEED,
                        "hash_work_side": HASH_WORK_SIDE, "crop_margin": CROP_MARGIN, "crop_size": CROP_SIZE,
                        "yolo_long_side": YOLO_LONG_SIDE, "jpeg_quality": JPEG_QUALITY,
-                       "embedding_candidate_cosine": EMBEDDING_CANDIDATE_COSINE, "threads": N_THREADS}
+                       "embedding_candidate_cosine": EMBEDDING_CANDIDATE_COSINE, "threads": N_THREADS,
+                       "run_training": RUN_TRAINING, "exclude_mosqvision_overlap": EXCLUDE_MOSQVISION_OVERLAP,
+                       "training": TRAINING_CONFIG}
 SUMMARY["environment"] = {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__,
                           "pillow": PIL.__version__, "scipy": scipy.__version__, "matplotlib": matplotlib.__version__,
                           "in_colab": IN_COLAB}
@@ -1050,19 +1588,104 @@ try:
     SUMMARY["environment"].update(torch=torch.__version__, torchvision=torchvision.__version__)
 except ImportError:
     pass
+SUMMARY["environment"].update(
+    cuda_available=CUDA_AVAILABLE,
+    gpu_name=torch.cuda.get_device_name(0) if CUDA_AVAILABLE else None,
+    ultralytics=ultralytics.__version__,
+)
 SUMMARY["timings_s"]["total"] = round(time.time() - T0, 1)
 (REPORTS / "AUDIT_SUMMARY.json").write_text(json.dumps(SUMMARY, indent=2, default=jsonable))
 print(json.dumps({k: SUMMARY[k] for k in ["download", "annotations"]}, indent=1, default=jsonable)[:3000])
 
-# The zip must contain no dataset images (licence + size): only CSV, JSON, TXT and the PNG figures we drew.
-bad = [p for p in REPORTS.rglob("*") if p.is_file() and p.suffix.lower() not in {".csv", ".json", ".png", ".txt"}]
+# Write a short human-readable report from this run's measured values only.
+class_summary = pd.read_csv(REPORTS / "class_counts.csv")
+split_summary = pd.read_csv(REPORTS / "mosquito_alert_2023_split.csv")
+class_lines = "\n".join(
+    f"| {row.class_label} | {int(row.rows)} | {int(row.decoded)} |"
+    for row in class_summary.itertuples(index=False)
+)
+split_counts = split_summary.groupby(["split", "class_label"]).size().unstack(fill_value=0)
+split_lines = "\n".join(
+    f"| {split} | " + " | ".join(str(int(split_counts.loc[split, c])) if split in split_counts.index else "0"
+                                      for c in split_counts.columns) + " |"
+    for split in ("train", "val", "test", "excluded_unreadable")
+)
+training_note = (
+    f"**Training status:** `{TRAINING_STATUS}`. "
+    "See `training/` for the actual metrics, error analysis, configuration and model card."
+)
+if TRAINING_STATUS in {"skipped_by_configuration", "skipped_no_gpu"}:
+    training_note = (
+        f"**Training status:** `{TRAINING_STATUS}`. No training or evaluation metrics are claimed. "
+        "Select a GPU and rerun the training cell, or keep this audit-only result."
+    )
+report = f"""# Mosquito Alert 2023 audit and detector run
+
+## Provenance and license
+
+AI Mosquito Alert Challenge Dataset 2023, [Zenodo record 15063886](https://doi.org/10.5281/zenodo.15063886).
+Credit: Mosquito Alert Community (www.mosquitoalert.com). License: **CC BY-NC-SA 4.0**. Dataset-derived
+images, annotations and trained weights are non-commercial and share-alike. This result package contains no source
+image dataset. The official archive checksum and measured download verification are in `AUDIT_SUMMARY.json`.
+
+## Measured dataset inventory
+
+| Class in source annotations | Annotation rows | Successfully decoded |
+|---|---:|---:|
+{class_lines}
+
+### Grouped split counts
+
+| Split | {" | ".join(split_counts.columns)} |
+|---|{"|---".join(["---:"] * len(split_counts.columns))}|
+{split_lines}
+
+Groups use exact file hashes and same-label dihedral perceptual hashes at the configured threshold. The source CSV
+does not identify specimens, collectors or source series; this is a visual-duplicate grouping proxy, not true
+source-aware partitioning. Review the overlap galleries before interpreting external test performance.
+
+## MosqVision-3K overlap and quality
+
+See `overlap_mosqvision_summary.json`, the per-image overlap CSV, duplicate/group tables, `image_quality_stats.csv`,
+box-validation outputs, and the figures. Automated overlap flags are candidates for human review, not proof of identity.
+Brightness, contrast and Laplacian variance are descriptive image-quality indicators, not labels or quality thresholds.
+
+## YOLO detector
+
+{training_note}
+
+This archive has no confirmed mosquito-free negatives, so false positives on unrelated backgrounds are not measured.
+Only one annotated box per image is promised; other visible mosquitoes may be unlabelled. The documented Anopheles and
+Aedes aegypti sample counts are small, so class-specific inference requires cautious interpretation.
+
+## Human review still required
+
+1. Inspect `overlap_gallery_phash.png` and any embedding-candidate gallery.
+2. Check box/size anomalies and confirm whether the group-aware split is suitable for the intended experiment.
+3. If masks are later generated, inspect and correct them; no mask correction is claimed by this notebook.
+
+Run settings, environment versions, timings, measured counts and training state are recorded in `AUDIT_SUMMARY.json`.
+"""
+(REPORTS / "RESULTS_REPORT.md").write_text(report, encoding="utf-8")
+attribution = (
+    "AI Mosquito Alert Challenge Dataset 2023, downloaded from "
+    "https://doi.org/10.5281/zenodo.15063886. Credit Mosquito Alert Community (www.mosquitoalert.com). "
+    "CC BY-NC-SA 4.0. Dataset-derived data and trained weights are for non-commercial use and must preserve "
+    "the applicable share-alike terms. Do not remove this notice when reusing the outputs.\n"
+)
+(REPORTS / "LICENSE_AND_ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
+
+# Only reports and the explicitly copied model checkpoint are packaged, never the source/processed image datasets.
+allowed_extensions = {".csv", ".json", ".png", ".txt", ".md", ".pt", ".yaml"}
+bad = [p for p in REPORTS.rglob("*") if p.is_file() and p.suffix.lower() not in allowed_extensions]
 assert not bad, f"unexpected files in the reports folder: {bad[:5]}"
-shutil.copytree(REPORTS, DRIVE_REPORTS, dirs_exist_ok=True)       # backup on Drive (small)
-zip_path = shutil.make_archive(str(Path(LOCAL_ROOT) / "mosquito_alert_audit_results"), "zip", root_dir=REPORTS)
+shutil.copytree(REPORTS, DRIVE_REPORTS, dirs_exist_ok=True)
+zip_path = shutil.make_archive(str(Path(LOCAL_ROOT) / "mosquito_alert_results"), "zip", root_dir=REPORTS)
+shutil.copy2(zip_path, Path(DRIVE_REPORTS) / Path(zip_path).name)   # survives a lost browser tab or VM reset
 with zipfile.ZipFile(zip_path) as z:
     n_members = len(z.namelist())
 print(f"Created {zip_path} ({Path(zip_path).stat().st_size / 1e6:.2f} MB, {n_members} files). "
-      "Unzip it into the project as audit_results/mosquito_alert_2023/ and send it back.")
+      "Copy this ZIP to reports/dataset_audit/mosquito_alert_2023/ in the local repository.")
 if IN_COLAB:
     files.download(zip_path)
 ''')
@@ -1070,7 +1693,7 @@ if IN_COLAB:
 # =====================================================================================================================
 nb = {"nbformat": 4, "nbformat_minor": 5,
       "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3"}, "language_info": {"name": "python"},
-                   "colab": {"provenance": []}},
+                   "colab": {"provenance": [], "accelerator": "GPU", "gpuType": "T4"}},
       "cells": []}
 for i, (kind, src) in enumerate(CELLS):
     cell = {"cell_type": kind, "metadata": {}, "source": src.splitlines(keepends=True), "id": f"c{i:02d}"}

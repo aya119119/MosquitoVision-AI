@@ -11,5 +11,13 @@ matplotlib==3.10.7
 pyyaml==6.0.3
 requests==2.32.5
 pytest==9.1.1
+httpx==0.28.1
+fastapi==0.135.2
+uvicorn==0.42.0
+python-multipart==0.0.22
+python-dotenv==1.2.1
+# Duplicate verification (datasets/verify.py)
+opencv-python-headless==4.13.0.92
+# Optional detector in the app: pip install -e ".[detection]"  (ultralytics==8.4.210, AGPL-3.0)
 # Later phases (pinned when first used and tested): timm, ultralytics, segmentation-models-pytorch, grad-cam,
-# albumentations, opencv-python-headless, geopandas, xgboost, streamlit, folium, plotly
+# albumentations, geopandas, xgboost, folium, plotly

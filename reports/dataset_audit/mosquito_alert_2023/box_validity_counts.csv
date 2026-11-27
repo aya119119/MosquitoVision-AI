@@ -1,0 +1,4 @@
+box_inside_csv_dims,box_status,images
+False,clipped,2
+False,invalid,1
+True,ok,10354

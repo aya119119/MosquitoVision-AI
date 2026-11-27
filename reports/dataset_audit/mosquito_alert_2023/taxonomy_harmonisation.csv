@@ -1,0 +1,7 @@
+class_label,rank_in_source,genus,in_3_genus_task,images,usable_boxes
+aegypti,species,Aedes,True,47,47
+japonicus-koreicus,species complex,Aedes,True,429,429
+albopictus,species,Aedes,True,4612,4611
+anopheles,genus,Anopheles,True,84,84
+culex,genus,Culex,True,4563,4563
+culiseta,genus,excluded (other mosquito),False,622,622

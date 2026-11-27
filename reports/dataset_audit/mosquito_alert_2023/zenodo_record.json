@@ -1,0 +1,182 @@
+{
+ "created": "2025-03-21T17:10:45.601635+00:00",
+ "modified": "2026-03-25T22:59:10.307982+00:00",
+ "id": 15063886,
+ "conceptrecid": "15063885",
+ "doi": "10.5281/zenodo.15063886",
+ "conceptdoi": "10.5281/zenodo.15063885",
+ "doi_url": "https://doi.org/10.5281/zenodo.15063886",
+ "metadata": {
+  "title": "AI Mosquito Alert Challenge Dataset 2023",
+  "doi": "10.5281/zenodo.15063886",
+  "publication_date": "2025-03-21",
+  "description": "<p>The AI Mosquito Alert 2023 Challenge Dataset is a curated dataset used in the AI Mosquito&nbsp;Alert 2023 Challenge (<a href=\"https://www.aicrowd.com/challenges/mosquitoalert-challenge-2023\">https://www.aicrowd.com/challenges/mosquitoalert-challenge-2023</a>),&nbsp;aimed at improving mosquito species identification through AI and deep learning models.</p>\n<p>This dataset is distributed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0):&nbsp;<a href=\"https://creativecommons.org/licenses/by-nc-sa/4.0/\">https://creativecommons.org/licenses/by-nc-sa/4.0/</a>.</p>\n<p>The dataset was created through the efforts of the Mosquito Alert team, collaborators and thousands of citizen scientists. Please credit the Mosquito Alert Community (<a href=\"http://www.mosquitoalert.com/\">www.mosquitoalert.com</a>) if you use this dataset (e.g., 'Mosquito Alert dataset, downloaded from [link], CC BY-NC-SA 4.0').</p>\n<p>The intellectual property (IP) rights of this dataset belong to the Mosquito Alert team.&nbsp;</p>\n<p>The license is included in the file license.txt within the dataset zip file, along with the images, labels and dataset description.</p>\n<p>The dataset consists of 10357 labeled images (approximately 9.8 GB in total). Images are accompanied by a designated CSV file called: annotations.csv. The CSV files include bounding box coordinates in the format: top left and bottom right notation (\"bbx_xtl\", \"bbx_ytl\", \"bbx_xbr\", \"bbx_ybr\").</p>\n<p>The dataset consists of six distinct classes, including species and genus levels as well as a species complex.&nbsp;</p>\n<p>A summary of the mosquito classes, their descriptions, and corresponding class names used in the dataset:</p>\n<ul>\n<li>\n<p><em>Aedes aegypti</em> (species level) - class name: \"aegypti\"</p>\n</li>\n<li>\n<p><em>Aedes albopictus</em> (species level) - class name: \"albopictus\"</p>\n</li>\n<li>\n<p><em>Anopheles</em> (genus level) - class name: \"anopheles\"</p>\n</li>\n<li>\n<p><em>Culex</em> (genus level) - class name: \"culex\" (species classification is challenging, so it is given at the genus level)</p>\n</li>\n<li>\n<p><em>Culiseta</em> (genus level) - class name: \"culiseta\"</p>\n</li>\n<li>\n<p><em>Aedes japonicus</em>/<em>Aedes koreicus</em> (species complex - difficult to differentiate between the two species) - class name: \"japonicus-koreicus\"</p>\n</li>\n</ul>\n<p>&nbsp;</p>\n<table>\n<tbody>\n<tr>\n<td>\n<p><strong>Class name</strong></p>\n</td>\n<td>\n<p><strong>Images count</strong></p>\n</td>\n</tr>\n<tr>\n<td>\n<p>aegypti</p>\n</td>\n<td>\n<p>47</p>\n</td>\n</tr>\n<tr>\n<td>\n<p>albopictus</p>\n</td>\n<td>\n<p>4612</p>\n</td>\n</tr>\n<tr>\n<td>\n<p>anopheles</p>\n</td>\n<td>\n<p>84</p>\n</td>\n</tr>\n<tr>\n<td>\n<p>culex</p>\n</td>\n<td>\n<p>4563</p>\n</td>\n</tr>\n<tr>\n<td>\n<p>culiseta</p>\n</td>\n<td>\n<p>622</p>\n</td>\n</tr>\n<tr>\n<td>\n<p>japonicus-koreicus</p>\n</td>\n<td>\n<p>429</p>\n</td>\n</tr>\n<tr>\n<td>\n<p>Total</p>\n</td>\n<td>\n<p>10357</p>\n</td>\n</tr>\n</tbody>\n</table>\n<p>&nbsp;</p>\n<p><strong>Label file:</strong></p>\n<p>The dataset includes a single CSV file: annotations.csv, which contains all the annotations for the images. Each row in the file provides the following information:</p>\n<ul>\n<li>\n<p><strong>img_fName</strong>: image file name</p>\n</li>\n<li>\n<p><strong>img_w</strong>: image width</p>\n</li>\n<li>\n<p><strong>img_h</strong>: image height</p>\n</li>\n<li>\n<p><strong>bbx_xtl</strong>: bounding box top-left x-coordinate</p>\n</li>\n<li>\n<p><strong>bbx_ytl</strong>: bounding box top-left y-coordinate</p>\n</li>\n<li>\n<p><strong>bbx_xbr</strong>: bounding box bottom-right x-coordinate</p>\n</li>\n<li>\n<p><strong>bbx_ybr</strong>: bounding box bottom-right y-coordinate</p>\n</li>\n<li>\n<p><strong>class_label</strong>: class label (e.g., 'albopictus').</p>\n</li>\n</ul>\n<p><strong>Additional notes:</strong></p>\n<ul>\n<li>\n<p>a broader description of the dataset and classes will be provided in the https://www.aicrowd.com/challenges/mosquitoalert-challenge-2023#dataset and https://www.youtube.com/watch?v=qSWJZUY-5DM challenge video</p>\n</li>\n<li>\n<p>exif information has been removed from the images for privacy protection</p>\n</li>\n<li>\n<p>most images contain a single mosquito with its corresponding bounding box and class label. However, in rare cases with multiple mosquitoes, only one mosquito is assigned a bounding box and label for consistency and compatibility.</p>\n</li>\n</ul>\n<p>&nbsp;</p>",
+  "access_right": "open",
+  "creators": [
+   {
+    "name": "Bartumeus, Frederic",
+    "affiliation": "Centre for Research on Ecology and Forestry Applications",
+    "orcid": "0000-0001-6908-3797"
+   },
+   {
+    "name": "Falk, Monika",
+    "affiliation": "Centre d'Estudis Avan\u00e7ats de Blanes",
+    "orcid": "0009-0003-0963-5360"
+   },
+   {
+    "name": "Garriga, Joan",
+    "affiliation": "Centre d'Estudis Avan\u00e7ats de Blanes",
+    "orcid": "0000-0002-4561-7835"
+   },
+   {
+    "name": "Mosquito Alert Expert Community",
+    "affiliation": null
+   }
+  ],
+  "contributors": [
+   {
+    "name": "Mosquito Alert Community",
+    "affiliation": null,
+    "type": "DataCollector"
+   }
+  ],
+  "keywords": [
+   "artificial intelligence",
+   "computer vision",
+   "Mosquito Alert",
+   "mosquito-borne disease",
+   "AI",
+   "citizen science",
+   "AI Challenge",
+   "mosquito",
+   "deep learning"
+  ],
+  "version": "v1",
+  "resource_type": {
+   "title": "Dataset",
+   "type": "dataset"
+  },
+  "license": {
+   "id": "cc-by-nc-4.0"
+  },
+  "grants": [
+   {
+    "code": "874735",
+    "internal_id": "10.13039/501100000780::874735",
+    "funder": {
+     "name": "European Commission",
+     "doi": "10.13039/501100000780",
+     "acronym": "EC"
+    },
+    "title": "Versatile Emerging infectious disease Observatory",
+    "acronym": "VEO",
+    "program": "H2020-EU.3.1.",
+    "url": "https://cordis.europa.eu/projects/874735"
+   }
+  ],
+  "relations": {
+   "version": [
+    {
+     "index": 0,
+     "is_last": true,
+     "parent": {
+      "pid_type": "recid",
+      "pid_value": "15063885"
+     }
+    }
+   ]
+  }
+ },
+ "title": "AI Mosquito Alert Challenge Dataset 2023",
+ "links": {
+  "self": "https://zenodo.org/api/records/15063886",
+  "self_html": "https://zenodo.org/records/15063886",
+  "preview_html": "https://zenodo.org/records/15063886?preview=1",
+  "doi": "https://doi.org/10.5281/zenodo.15063886",
+  "self_doi": "https://doi.org/10.5281/zenodo.15063886",
+  "self_doi_html": "https://zenodo.org/doi/10.5281/zenodo.15063886",
+  "reserve_doi": "https://zenodo.org/api/records/15063886/draft/pids/doi",
+  "parent": "https://zenodo.org/api/records/15063885",
+  "parent_html": "https://zenodo.org/records/15063885",
+  "parent_doi": "https://doi.org/10.5281/zenodo.15063885",
+  "parent_doi_html": "https://zenodo.org/doi/10.5281/zenodo.15063885",
+  "self_iiif_manifest": "https://zenodo.org/api/iiif/record:15063886/manifest",
+  "self_iiif_sequence": "https://zenodo.org/api/iiif/record:15063886/sequence/default",
+  "files": "https://zenodo.org/api/records/15063886/files",
+  "media_files": "https://zenodo.org/api/records/15063886/media-files",
+  "thumbnails": {
+   "10": "https://zenodo.org/api/iiif/record:15063886:dataset_description.pdf/full/%5E10,/0/default.jpg",
+   "50": "https://zenodo.org/api/iiif/record:15063886:dataset_description.pdf/full/%5E50,/0/default.jpg",
+   "100": "https://zenodo.org/api/iiif/record:15063886:dataset_description.pdf/full/%5E100,/0/default.jpg",
+   "250": "https://zenodo.org/api/iiif/record:15063886:dataset_description.pdf/full/%5E250,/0/default.jpg",
+   "750": "https://zenodo.org/api/iiif/record:15063886:dataset_description.pdf/full/%5E750,/0/default.jpg",
+   "1200": "https://zenodo.org/api/iiif/record:15063886:dataset_description.pdf/full/%5E1200,/0/default.jpg"
+  },
+  "latest": "https://zenodo.org/api/records/15063886/versions/latest",
+  "latest_html": "https://zenodo.org/records/15063886/latest",
+  "versions": "https://zenodo.org/api/records/15063886/versions",
+  "draft": "https://zenodo.org/api/records/15063886/draft",
+  "access_links": "https://zenodo.org/api/records/15063886/access/links",
+  "access_grants": "https://zenodo.org/api/records/15063886/access/grants",
+  "access_users": "https://zenodo.org/api/records/15063886/access/users",
+  "access_request": "https://zenodo.org/api/records/15063886/access/request",
+  "access": "https://zenodo.org/api/records/15063886/access",
+  "communities": "https://zenodo.org/api/records/15063886/communities",
+  "communities-suggestions": "https://zenodo.org/api/records/15063886/communities-suggestions",
+  "request_deletion": "https://zenodo.org/api/records/15063886/request-deletion",
+  "file_modification": "https://zenodo.org/api/records/15063886/file-modification",
+  "quota_increase": "https://zenodo.org/api/records/15063886/quota-increase",
+  "requests": "https://zenodo.org/api/records/15063886/requests"
+ },
+ "updated": "2026-03-25T22:59:10.307982+00:00",
+ "recid": "15063886",
+ "revision": 6,
+ "files": [
+  {
+   "id": "5367e9fe-d73e-4332-8ea4-c6069f1ec4ee",
+   "key": "license.txt",
+   "size": 396,
+   "checksum": "md5:ac2c9ce33cda63a48ffad275c52ba7b3",
+   "links": {
+    "self": "https://zenodo.org/api/records/15063886/files/license.txt/content"
+   }
+  },
+  {
+   "id": "34f790aa-c493-4688-b2f2-52fdee9034be",
+   "key": "dataset_description.pdf",
+   "size": 75207,
+   "checksum": "md5:6594e9d03426e16f45ffbcc041b7965e",
+   "links": {
+    "self": "https://zenodo.org/api/records/15063886/files/dataset_description.pdf/content"
+   }
+  },
+  {
+   "id": "b7b11b1a-5cf9-4b11-b2ce-d2ea3833d28c",
+   "key": "mosquito_dataset_ai_v1.zip",
+   "size": 10359797585,
+   "checksum": "md5:3afc8e4633c83ca1c3d8316e22c6b6a6",
+   "links": {
+    "self": "https://zenodo.org/api/records/15063886/files/mosquito_dataset_ai_v1.zip/content"
+   }
+  }
+ ],
+ "swh": {},
+ "owners": [
+  {
+   "id": "1260661"
+  }
+ ],
+ "status": "published",
+ "stats": {
+  "downloads": 3475,
+  "unique_downloads": 668,
+  "views": 927,
+  "unique_views": 854,
+  "version_downloads": 3475,
+  "version_unique_downloads": 668,
+  "version_unique_views": 854,
+  "version_views": 927
+ },
+ "state": "done",
+ "submitted": true
+}

@@ -1,0 +1,4 @@
+img_fName,class_label,img_w,img_h,w,h,size_check,bbx_xtl,bbx_ytl,bbx_xbr,bbx_ybr,box_inside_csv_dims,box_status,error
+train_09004.jpeg,culex,1024,1365,1024,1365,match,435,233,1159,650,False,clipped,
+train_10156.jpeg,albopictus,1024,2272,1024,2272,match,1070,512,1312,845,False,invalid,
+train_10160.jpeg,culex,1816,4032,1816,4032,match,1755,522,2345,964,False,clipped,

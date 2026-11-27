@@ -44,8 +44,11 @@ Anything not verified is marked **UNVERIFIED**. Machine-readable values live in 
 | CHIRPS (optional rainfall) | v2 public domain but **production ends after December 2026**; v3 is CC BY 4.0, 0.05° | Prefer v3 if rainfall resolution matters |
 
 ## Software licences that matter
+- **Original MosquitoVision project code: MIT** (`LICENSE`). MIT does not grant rights to the datasets, pretrained weights, or third-party components listed here.
 - **Ultralytics YOLOv8/YOLO11: AGPL-3.0.** Acceptable for an open-source research project: publish the code. Detectors with permissive licences (Apache/BSD), if ever needed: RT-DETR, YOLOX, torchvision.
 - ConvNeXt and timm code: MIT / Apache-2.0. The ImageNet-pretrained weights have an unclear non-commercial status, so state "research and education use".
-- SAM 2 (Apache-2.0), segmentation_models_pytorch (MIT), pytorch-grad-cam (MIT), Label Studio (Apache-2.0), CVAT (MIT), XGBoost / Streamlit (Apache-2.0), scikit-learn / GeoPandas (BSD-3), Folium (MIT).
+- SAM 2 (Apache-2.0), segmentation_models_pytorch (MIT), pytorch-grad-cam (MIT), Label Studio (Apache-2.0), CVAT (MIT), XGBoost / FastAPI / Next.js / React / Tailwind CSS (permissive licenses; retain each dependency's notices), scikit-learn / GeoPandas (BSD-3), Folium (MIT).
 
-**Overall:** because Dataset B is CC BY-NC-SA, **the V2 visual system is a non-commercial research system.** A commercial version would need new training data or permission from Mosquito Alert.
+**Weights and derived data:** any model trained or fine-tuned on Dataset B, and the derived crops/masks, must remain non-commercial and comply with CC BY-NC-SA 4.0 share-alike and attribution requirements. Record training-data provenance in every model card. The existing V1 weights are associated with Dataset A; Dataset A's CC BY 4.0 record and its mixed upstream provenance still require attribution and a per-file provenance audit before commercial reuse.
+
+**Overall:** a commercial version that uses Dataset B or weights trained on it needs new suitable training data or explicit permission from Mosquito Alert. The project MIT license does not remove this restriction.

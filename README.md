@@ -1,60 +1,107 @@
 # MosquitoVision AI
 
-**An integrated visual and environmental intelligence platform for mosquito surveillance (research prototype).**
+**A research prototype for integrated visual and environmental intelligence in mosquito surveillance.**
 
-The project has four engines:
-- **Visual:** detect → segment → identify, with calibrated uncertainty.
-- **Environmental:** GBIF occurrences + NASA POWER climate.
-- **Predictive:** relative environmental suitability.
-- **Geospatial decision support:** Streamlit maps.
+The roadmap connects four engines:
 
-It does not diagnose disease, detect infection or predict outbreaks. Its outputs are model estimates with uncertainty, not confirmed observations.
+- **Visual intelligence:** detection, segmentation, taxonomy, reliability, and explainability.
+- **Environmental intelligence:** GBIF occurrence records and NASA POWER climate data.
+- **Predictive intelligence:** relative environmental suitability, not confirmed presence.
+- **Geospatial decision support:** maps and coverage-aware monitoring.
+
+The local dashboard uses **Next.js, React, TypeScript, and Tailwind CSS** with a separate **FastAPI** service. It is not a Streamlit application. The dashboard currently supports local Baseline V1 image analysis and an expert-verification workflow. Other pages intentionally show empty states until real audited data and model outputs exist.
+
+This application does not diagnose disease, detect infection, establish mosquito presence, or predict disease outbreaks. A photo prediction is not a confirmed observation.
+
+## Current status
+
+| Component | Status |
+|---|---|
+| Baseline V1 classifier and audit | Frozen and documented; known generalisation and confidence limitations |
+| Dataset A duplicate/split tools | Implemented and tested |
+| Dataset B Mosquito Alert audit | Ready-to-run Colab audit + optional checkpoint-aware YOLOv8 training notebook; dataset has not been downloaded/run yet |
+| Dataset C wing audit | Audit code is present; measured selection outputs are still pending |
+| GBIF | API client and preliminary audit workflow are present; DOI-backed download and completed gate report are pending |
+| Local web dashboard | Next.js frontend and FastAPI backend implemented; local API tests included |
+| Detection, body segmentation, V2, environmental prediction | Not yet trained or evaluated; see [docs/PROGRESS.md](docs/PROGRESS.md) |
+
+## Run locally
+
+### 1. Python API
+
+Use Python 3.10 or later. From the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip install -e .
+Copy-Item .env.example .env
+python -m uvicorn app.backend.main:app --reload --env-file .env
+```
+
+The API uses the frozen V1 weights in `models/vision/v1_baseline/`, writes its SQLite database to `data/mosquitovision.sqlite3`, and stores uploaded images in `data/uploads/`. These local files are ignored by Git. API docs are available at `http://127.0.0.1:8000/docs`.
+
+### 2. Next.js dashboard
+
+Install Node.js 20 or later, then open a second terminal:
+
+```powershell
+Set-Location frontend
+Copy-Item .env.example .env.local
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`. To use another API address, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` before starting Next.js.
+
+### 3. Expert portal access
+
+The review queue requires a per-expert bearer token configured by the project owner. No expert accounts or tokens are pre-created. Store a JSON mapping of real expert IDs to long random secrets in the local `MV_EXPERT_TOKENS` environment variable, for example:
+
+```text
+{"researcher-id":"generated-long-random-token"}
+```
+
+Never commit the token, place it in frontend configuration, or share it in chat. The expert UI holds the entered token only in the browser session. AI predictions and expert decisions are stored separately; each decision is append-only.
+
+Image uploads accept JPEG, PNG, or WebP up to 5 MB. Optional coordinates are stored only after explicit consent and are rounded to two decimal places. This local prototype is not yet configured for public deployment.
+
+## Tests
+
+```powershell
+python -m pytest -q
+```
+
+Frontend setup/build commands are described in [docs/LOCAL_WEB_APP.md](docs/LOCAL_WEB_APP.md). The frontend requires Node/npm, which may not be installed in every Python development environment.
+
+## Mosquito Alert Colab run
+
+The prepared notebook is [notebooks/01_dataset_audit_mosquito_alert.ipynb](notebooks/01_dataset_audit_mosquito_alert.ipynb). To run it:
+
+1. Open [Google Colab](https://colab.research.google.com/).
+2. Choose **File → Upload notebook** and select that `.ipynb` file from the repository.
+3. Choose **Runtime → Change runtime type → T4 GPU → Save** (or another available GPU).
+4. Choose **Runtime → Run all** and approve the Google Drive connection prompt.
+5. At the end, download `mosquito_alert_results.zip`. It contains reports and, if training completed, evaluated model checkpoints; it does not contain the source image dataset.
+6. Put the ZIP in `reports/dataset_audit/mosquito_alert_2023/` in this repository and share that ZIP for review. Do not unzip it over existing project files.
+
+The notebook defaults to running training and requires a GPU for that step. If no GPU can be assigned, it warns and completes the audit without training; the output clearly records that no model metrics were produced.
+
+## Project documentation
 
 | Document | Contents |
 |---|---|
-| [docs/PROJECT_VISION.md](docs/PROJECT_VISION.md) | The full project vision |
-| [docs/SPEC.md](docs/SPEC.md) | **What exists now, what is next, and each phase's pass condition** |
-| [docs/DATASETS.md](docs/DATASETS.md) | Verified dataset facts, licences, what each dataset can and cannot support |
-| [docs/COPILOT_MASTER_PROMPT.md](docs/COPILOT_MASTER_PROMPT.md) | Working agreement for coding assistants |
-| [reports/dataset_audit/v1_baseline/V1_BASELINE_AUDIT.md](reports/dataset_audit/v1_baseline/V1_BASELINE_AUDIT.md) | Audit of the original CNN (Baseline V1) |
+| [docs/PROJECT_VISION.md](docs/PROJECT_VISION.md) | Four-engine research vision and methodology |
+| [docs/SPEC.md](docs/SPEC.md) | Current module status, decisions, and phase gates |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | Completed work, tests, blockers, and next executable tasks |
+| [docs/DATASETS.md](docs/DATASETS.md) | Dataset facts, license restrictions, and attribution |
+| [docs/LOCAL_WEB_APP.md](docs/LOCAL_WEB_APP.md) | Local development, expert token setup, and future deployment requirements |
+| [docs/MASK_ANNOTATION_WORKFLOW.md](docs/MASK_ANNOTATION_WORKFLOW.md) | Beginner-oriented mask correction and review workflow |
+| [reports/dataset_audit/v1_baseline/V1_BASELINE_AUDIT.md](reports/dataset_audit/v1_baseline/V1_BASELINE_AUDIT.md) | Measured Baseline V1 audit |
 
-## Run it (3 commands)
-```bash
-pip install -r requirements.txt      # tested versions (Python 3.10-3.12)
-pip install -e .                     # installs the `mosquitovision` package from core/
-python -m pytest -q                  # all tests; the V1 golden test proves the frozen baseline is unchanged
-```
-Then:
-```bash
-python -m mosquitovision tests/assets/v1_golden/samples      # Baseline V1 on sample photos
-```
-```python
-from mosquitovision import MosquitoClassifier
-MosquitoClassifier().predict("photo.jpg")    # genus, probabilities, legacy `certain` flag (NOT calibrated)
-```
+## Licenses and attribution
 
-## Where things are
-```
-core/mosquitovision/   classification/ (V1 frozen) · datasets/ (dedup, grouped splits) · uncertainty/ (calibration)
-                       detection/ segmentation/ features/ morphology/ observation/ environmental/ prediction/ geospatial/ (scaffolds)
-models/vision/v1_baseline/   V1 weights, inference_config.json, measured model_card.json, experiment checkpoints
-data/raw | processed         git-ignored; re-created by scripts and notebooks
-data/splits/                 leakage-safe split files (committed)
-notebooks/                   Colab notebooks: each ends by zipping and downloading its results
-reports/                     audits and evaluation results (every number produced by code)
-docs/archive/                the earlier FastAPI/HTML design and v0.1 files (kept for reference)
-```
+Original project code is licensed under the MIT License in [LICENSE](LICENSE). That license does **not** override any dataset, pretrained-weight, or third-party software terms.
 
-## Working with Colab
-GPU or large-download steps are notebooks in `notebooks/`:
-1. Open the notebook in Colab and choose **Runtime → Run all**.
-2. Download the results zip it produces.
-3. Unzip it into the `reports/...` folder the notebook names.
-
-`notebooks/_build_*.py` regenerate each notebook. They also run its code locally on a tiny synthetic dataset, as a smoke test.
-
-## Licences and attribution
-- Datasets have their own licences (see [docs/DATASETS.md](docs/DATASETS.md)). The **AI Mosquito Alert Challenge 2023 dataset is CC BY-NC-SA 4.0**, so models trained on it are for non-commercial research only (credit: Mosquito Alert Community).
-- Ultralytics YOLO is AGPL-3.0.
-- Occurrence data: GBIF.org (cite the download DOI). Climate data: NASA POWER (cite service, version and access date).
-- The project's own licence is still to be chosen by the author (no `LICENSE` file yet).
+The AI Mosquito Alert Challenge 2023 dataset is **CC BY-NC-SA 4.0**. Derived data and models trained on it must follow its non-commercial and share-alike requirements and credit the Mosquito Alert Community. Other datasets and model weights have separate terms; consult [docs/DATASETS.md](docs/DATASETS.md) before redistribution or commercial use.

@@ -1,0 +1,405 @@
+{
+  "notebook": "01_dataset_audit_mosquito_alert",
+  "status": "PRELIMINARY - automated audit; the duplicate and overlap galleries still need a human check",
+  "dataset": {
+    "name": "AI Mosquito Alert Challenge Dataset 2023",
+    "zenodo_record": 15063886,
+    "doi": "10.5281/zenodo.15063886",
+    "licence_file": "CC BY-NC-SA 4.0",
+    "attribution": "Mosquito Alert Community (www.mosquitoalert.com)"
+  },
+  "timings_s": {
+    "download_extract": 628.8,
+    "image_pass": 1432.6,
+    "audit": 41.5,
+    "overlap": 1314.4,
+    "export": 294.2,
+    "total": 6487.1
+  },
+  "download": {
+    "zip": "mosquito_dataset_ai_v1.zip",
+    "zenodo_md5": "3afc8e4633c83ca1c3d8316e22c6b6a6",
+    "zenodo_size_bytes": 10359797585,
+    "measured_md5": "3afc8e4633c83ca1c3d8316e22c6b6a6",
+    "md5_ok": true,
+    "zenodo_metadata_licence": {
+      "id": "cc-by-nc-4.0"
+    },
+    "license_txt_found": true
+  },
+  "annotations": {
+    "columns": [
+      "img_fName",
+      "img_w",
+      "img_h",
+      "bbx_xtl",
+      "bbx_ytl",
+      "bbx_xbr",
+      "bbx_ybr",
+      "class_label"
+    ],
+    "rows": 10357,
+    "duplicate_filename_rows": 0,
+    "images_on_disk": 10357,
+    "listed_but_missing": 0,
+    "on_disk_not_in_csv": 0,
+    "not_in_csv_examples": []
+  },
+  "audit": {
+    "class_counts": {
+      "albopictus": 4612,
+      "culex": 4563,
+      "culiseta": 622,
+      "japonicus-koreicus": 429,
+      "anopheles": 84,
+      "aegypti": 47
+    },
+    "class_counts_match_description": true,
+    "decoded_images": 10357,
+    "missing_or_unreadable": 0,
+    "size_check": {
+      "match": 10357
+    },
+    "boxes_outside_csv_dims": 3,
+    "box_status_vs_real_size": {
+      "ok": 10354,
+      "clipped": 2,
+      "invalid": 1
+    },
+    "box_area_share_median": 0.07289348171701113,
+    "box_long_side_px_median": 534.0,
+    "image_width_px": {
+      "min": 139,
+      "median": 1844.0,
+      "max": 9280
+    },
+    "image_height_px": {
+      "min": 106,
+      "median": 2208.0,
+      "max": 12000
+    },
+    "unique_md5": 10313,
+    "md5_duplicate_groups": 42,
+    "md5_duplicate_groups_with_two_labels": 0,
+    "near_duplicate_max_hamming": 4,
+    "near_duplicate_pairs": 30100,
+    "near_duplicate_pairs_cross_label": 16922,
+    "groups": 9099,
+    "groups_with_more_than_one_image": 92,
+    "images_in_multi_image_groups": 1350,
+    "largest_group": 704,
+    "linking_threshold": [
+      {
+        "max_hamming": 2,
+        "links_same_label": 2630,
+        "links_cross_label": 3245
+      },
+      {
+        "max_hamming": 4,
+        "links_same_label": 13178,
+        "links_cross_label": 16922
+      },
+      {
+        "max_hamming": 6,
+        "links_same_label": 40968,
+        "links_cross_label": 53962
+      },
+      {
+        "max_hamming": 8,
+        "links_same_label": 101745,
+        "links_cross_label": 138068
+      }
+    ],
+    "tight_crop_only_links_same_label": 53,
+    "self_check_fast_equals_verbatim_on_n_images": 300
+  },
+  "overlap_mosqvision": {
+    "mosqvision_dir": "/content/drive/MyDrive/MosquitoVision/data/extracted/Mosquito_dataset",
+    "available": true,
+    "embedding": {
+      "model": "torchvision resnet18 IMAGENET1K_V1, fc removed, square 224 px box crops",
+      "device": "cuda",
+      "thresholds": [
+        {
+          "min_cosine": 0.8,
+          "unique_mv_with_ma_crop_above": 1080,
+          "ma_crops_above": 7569
+        },
+        {
+          "min_cosine": 0.9,
+          "unique_mv_with_ma_crop_above": 171,
+          "ma_crops_above": 191
+        },
+        {
+          "min_cosine": 0.95,
+          "unique_mv_with_ma_crop_above": 0,
+          "ma_crops_above": 0
+        },
+        {
+          "min_cosine": 0.98,
+          "unique_mv_with_ma_crop_above": 0,
+          "ma_crops_above": 0
+        }
+      ],
+      "median_cosine_of_phash_matched_pairs": 0.7615262866020203,
+      "median_best_cosine_of_mv_without_phash_match_gt10": 0.8678012490272522
+    },
+    "embedding_status": "ok",
+    "mosqvision_files": 3000,
+    "mosqvision_unique_md5": 1081,
+    "mosqvision_unique_224x224": 1081,
+    "claimed_mosqvision_images_from_mosquito_alert": 1234,
+    "phash_thresholds": [
+      {
+        "max_hamming": 0,
+        "unique_mv_matched_full": 1,
+        "unique_mv_matched_tight": 0,
+        "unique_mv_matched_square": 0,
+        "unique_mv_matched_any": 1,
+        "mv_files_matched_any": 2,
+        "ma_images_matched": 1,
+        "matched_with_same_genus": 0
+      },
+      {
+        "max_hamming": 2,
+        "unique_mv_matched_full": 18,
+        "unique_mv_matched_tight": 6,
+        "unique_mv_matched_square": 30,
+        "unique_mv_matched_any": 45,
+        "mv_files_matched_any": 136,
+        "ma_images_matched": 65,
+        "matched_with_same_genus": 4
+      },
+      {
+        "max_hamming": 4,
+        "unique_mv_matched_full": 99,
+        "unique_mv_matched_tight": 92,
+        "unique_mv_matched_square": 146,
+        "unique_mv_matched_any": 196,
+        "mv_files_matched_any": 669,
+        "ma_images_matched": 509,
+        "matched_with_same_genus": 27
+      },
+      {
+        "max_hamming": 6,
+        "unique_mv_matched_full": 275,
+        "unique_mv_matched_tight": 355,
+        "unique_mv_matched_square": 418,
+        "unique_mv_matched_any": 525,
+        "mv_files_matched_any": 1766,
+        "ma_images_matched": 2109,
+        "matched_with_same_genus": 75
+      },
+      {
+        "max_hamming": 8,
+        "unique_mv_matched_full": 491,
+        "unique_mv_matched_tight": 715,
+        "unique_mv_matched_square": 714,
+        "unique_mv_matched_any": 815,
+        "mv_files_matched_any": 2453,
+        "ma_images_matched": 4491,
+        "matched_with_same_genus": 120
+      },
+      {
+        "max_hamming": 10,
+        "unique_mv_matched_full": 718,
+        "unique_mv_matched_tight": 963,
+        "unique_mv_matched_square": 930,
+        "unique_mv_matched_any": 999,
+        "mv_files_matched_any": 2825,
+        "ma_images_matched": 6817,
+        "matched_with_same_genus": 155
+      }
+    ],
+    "decision_threshold_hamming": 4,
+    "unique_mv_matched_at_threshold": 196,
+    "mv_files_matched_at_threshold": 669,
+    "ma_images_flagged_phash": 509,
+    "ma_images_flagged_incl_near_duplicate_group": 1485,
+    "ma_images_embedding_candidates": 0,
+    "ma_images_not_flagged": 8872
+  },
+  "taxonomy": {
+    "mapping": {
+      "albopictus": "Aedes",
+      "aegypti": "Aedes",
+      "japonicus-koreicus": "Aedes",
+      "culex": "Culex",
+      "anopheles": "Anopheles",
+      "culiseta": null
+    },
+    "images_per_genus": {
+      "Aedes": 5088,
+      "Anopheles": 84,
+      "Culex": 4563,
+      "excluded (other mosquito)": 622
+    }
+  },
+  "split": {
+    "seed": 42,
+    "fractions": [
+      0.7,
+      0.15,
+      0.15
+    ],
+    "group_rule": "md5 + dihedral pHash <= 4, same label",
+    "counts": {
+      "test": {
+        "aegypti": 7,
+        "albopictus": 692,
+        "anopheles": 13,
+        "culex": 676,
+        "culiseta": 93,
+        "japonicus-koreicus": 64,
+        "All": 1545
+      },
+      "train": {
+        "aegypti": 33,
+        "albopictus": 3228,
+        "anopheles": 59,
+        "culex": 3183,
+        "culiseta": 435,
+        "japonicus-koreicus": 300,
+        "All": 7238
+      },
+      "val": {
+        "aegypti": 7,
+        "albopictus": 692,
+        "anopheles": 12,
+        "culex": 704,
+        "culiseta": 94,
+        "japonicus-koreicus": 65,
+        "All": 1574
+      },
+      "All": {
+        "aegypti": 47,
+        "albopictus": 4612,
+        "anopheles": 84,
+        "culex": 4563,
+        "culiseta": 622,
+        "japonicus-koreicus": 429,
+        "All": 10357
+      }
+    },
+    "leakage_check": "passed (assert_no_group_leakage)"
+  },
+  "export": {
+    "yolo_dir": "/content/drive/MyDrive/MosquitoVision/data/processed/mosquito_alert_2023_640",
+    "crops_dir": "/content/drive/MyDrive/MosquitoVision/data/processed/mosquito_alert_2023_crops224",
+    "crops_other_dir": "/content/drive/MyDrive/MosquitoVision/data/processed/mosquito_alert_2023_crops224_other",
+    "exported_images": 8871,
+    "excluded_invalid_box": 1,
+    "excluded_mosqvision_overlap_candidates": 1485,
+    "yolo_images_per_split": {
+      "train": 6547,
+      "val": 833,
+      "test": 1491
+    },
+    "long_side_px": 640,
+    "jpeg_quality": 90,
+    "crop": "square, side = longest box side x 1.1, resized to 224 px",
+    "written": [
+      {
+        "folder": "data/processed/mosquito_alert_2023_640",
+        "files": 17747,
+        "MB": 445.9
+      },
+      {
+        "folder": "data/processed/mosquito_alert_2023_crops224",
+        "files": 8315,
+        "MB": 97.3
+      },
+      {
+        "folder": "data/processed/mosquito_alert_2023_crops224_other",
+        "files": 562,
+        "MB": 8.5
+      }
+    ]
+  },
+  "training": {
+    "status": "trained",
+    "training_config": {
+      "model": "yolov8n.pt",
+      "epochs": 30,
+      "imgsz": 640,
+      "batch": -1,
+      "workers": 2,
+      "patience": 8,
+      "device": 0,
+      "seed": 42,
+      "dataset_yaml": "/content/ma_yolo_local/data.yaml",
+      "exclude_mosqvision_overlap_candidates": true,
+      "exclude_embedding_candidates": false,
+      "test_confidence_threshold_for_error_analysis": 0.25,
+      "test_iou_threshold_for_error_analysis": 0.5,
+      "ultralytics_version": "8.4.210"
+    },
+    "checkpoint_used_for_evaluation": "best.pt",
+    "held_out_test_metrics": {
+      "metrics/precision(B)": 0.963946906261624,
+      "metrics/recall(B)": 0.9683374440858658,
+      "metrics/mAP50(B)": 0.9854696634145007,
+      "metrics/mAP50-95(B)": 0.752315270295539,
+      "fitness": 0.752315270295539
+    },
+    "held_out_error_analysis": {
+      "test_images": 1491,
+      "images_with_false_positive_or_false_negative": 68,
+      "true_positives_iou50": 1452,
+      "false_positives_iou50": 68,
+      "false_negatives_iou50": 39,
+      "matching_rule": "one ground-truth box per image, confidence >= 0.25, IoU >= 0.5",
+      "limitation": "No verified mosquito-free images are supplied; background false-positive performance is unmeasured."
+    },
+    "training_run_directory_on_drive": "/content/drive/MyDrive/MosquitoVision/models/detection/mosquito_alert_2023/yolov8n_grouped_v1",
+    "test_evaluation_directory": "/content/ma_audit_reports/training/held_out_test"
+  },
+  "settings": {
+    "near_dup_max_hamming": 4,
+    "split_fractions": [
+      0.7,
+      0.15,
+      0.15
+    ],
+    "seed": 42,
+    "hash_work_side": 256,
+    "crop_margin": 0.1,
+    "crop_size": 224,
+    "yolo_long_side": 640,
+    "jpeg_quality": 90,
+    "embedding_candidate_cosine": 0.95,
+    "threads": 4,
+    "run_training": true,
+    "exclude_mosqvision_overlap": true,
+    "training": {
+      "model": "yolov8n.pt",
+      "epochs": 30,
+      "imgsz": 640,
+      "batch": -1,
+      "workers": 2,
+      "patience": 8,
+      "device": 0,
+      "seed": 42,
+      "dataset_yaml": "/content/ma_yolo_local/data.yaml",
+      "exclude_mosqvision_overlap_candidates": true,
+      "exclude_embedding_candidates": false,
+      "test_confidence_threshold_for_error_analysis": 0.25,
+      "test_iou_threshold_for_error_analysis": 0.5,
+      "ultralytics_version": "8.4.210"
+    }
+  },
+  "environment": {
+    "python": "3.13.16",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "pillow": "11.3.0",
+    "scipy": "1.16.3",
+    "matplotlib": "3.10.0",
+    "in_colab": true,
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "cuda_available": true,
+    "gpu_name": "Tesla T4",
+    "ultralytics": "8.4.210"
+  }
+}

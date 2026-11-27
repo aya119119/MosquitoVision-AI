@@ -1,0 +1,9 @@
+{
+  "test_images": 1491,
+  "images_with_false_positive_or_false_negative": 68,
+  "true_positives_iou50": 1452,
+  "false_positives_iou50": 68,
+  "false_negatives_iou50": 39,
+  "matching_rule": "one ground-truth box per image, confidence >= 0.25, IoU >= 0.5",
+  "limitation": "No verified mosquito-free images are supplied; background false-positive performance is unmeasured."
+}

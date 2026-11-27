@@ -1,0 +1,5 @@
+min_cosine,unique_mv_with_ma_crop_above,ma_crops_above
+0.8,1080,7569
+0.9,171,191
+0.95,0,0
+0.98,0,0

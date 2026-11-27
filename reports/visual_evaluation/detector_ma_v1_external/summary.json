@@ -1,0 +1,63 @@
+{
+  "model": "yolov8n_ma_v1",
+  "external_dataset": "MosqVision-3K unique images (never used for detection training)",
+  "note": "No ground-truth boxes: 'found' means at least one box, not a correct box.",
+  "thresholds": {
+    "0.25": {
+      "mosquito_photos_with_a_box": "1078/1081",
+      "mosquito_photos_with_exactly_one_box": "1009/1081",
+      "found_by_genus": {
+        "Aedes": "400/402",
+        "Anopheles": "638/639",
+        "Culex": "40/40"
+      },
+      "false_alarms": {
+        "corner_patch": "10/200",
+        "plain_colour": "0/50",
+        "random_noise": "1/50"
+      }
+    },
+    "0.4": {
+      "mosquito_photos_with_a_box": "1067/1081",
+      "mosquito_photos_with_exactly_one_box": "1022/1081",
+      "found_by_genus": {
+        "Aedes": "394/402",
+        "Anopheles": "633/639",
+        "Culex": "40/40"
+      },
+      "false_alarms": {
+        "corner_patch": "3/200",
+        "plain_colour": "0/50",
+        "random_noise": "0/50"
+      }
+    },
+    "0.5": {
+      "mosquito_photos_with_a_box": "1056/1081",
+      "mosquito_photos_with_exactly_one_box": "1027/1081",
+      "found_by_genus": {
+        "Aedes": "388/402",
+        "Anopheles": "628/639",
+        "Culex": "40/40"
+      },
+      "false_alarms": {
+        "corner_patch": "1/200",
+        "plain_colour": "0/50",
+        "random_noise": "0/50"
+      }
+    },
+    "0.6": {
+      "mosquito_photos_with_a_box": "1026/1081",
+      "mosquito_photos_with_exactly_one_box": "1017/1081",
+      "found_by_genus": {
+        "Aedes": "377/402",
+        "Anopheles": "610/639",
+        "Culex": "39/40"
+      },
+      "false_alarms": {
+        "corner_patch": "0/200",
+        "plain_colour": "0/50",
+        "random_noise": "0/50"
+      }
+    }
+  }
+}

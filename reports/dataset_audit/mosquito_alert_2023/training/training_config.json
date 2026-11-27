@@ -1,0 +1,16 @@
+{
+  "model": "yolov8n.pt",
+  "epochs": 30,
+  "imgsz": 640,
+  "batch": -1,
+  "workers": 2,
+  "patience": 8,
+  "device": 0,
+  "seed": 42,
+  "dataset_yaml": "/content/ma_yolo_local/data.yaml",
+  "exclude_mosqvision_overlap_candidates": true,
+  "exclude_embedding_candidates": false,
+  "test_confidence_threshold_for_error_analysis": 0.25,
+  "test_iou_threshold_for_error_analysis": 0.5,
+  "ultralytics_version": "8.4.210"
+}

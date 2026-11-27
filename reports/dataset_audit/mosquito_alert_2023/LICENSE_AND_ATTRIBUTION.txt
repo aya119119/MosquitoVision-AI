@@ -1,0 +1,1 @@
+AI Mosquito Alert Challenge Dataset 2023, downloaded from https://doi.org/10.5281/zenodo.15063886. Credit Mosquito Alert Community (www.mosquitoalert.com). CC BY-NC-SA 4.0. Dataset-derived data and trained weights are for non-commercial use and must preserve the applicable share-alike terms. Do not remove this notice when reusing the outputs.

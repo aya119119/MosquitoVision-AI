@@ -15,3 +15,20 @@ data/uploads/*
 data/*.db
 # large training artefacts from Colab
 *.zip
+# trained detector weights are Mosquito-Alert-derived (CC BY-NC-SA): do not publish them by accident
+*.pt
+
+# Next.js frontend build output and local dependencies
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.turbo/
+frontend/coverage/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env.local
+*.sqlite3

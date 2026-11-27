@@ -1,0 +1,68 @@
+{
+  "model": "Ultralytics YOLOv8n single-class mosquito detector",
+  "status": "trained",
+  "dataset": "AI Mosquito Alert Challenge Dataset 2023, Zenodo 15063886",
+  "dataset_doi": "10.5281/zenodo.15063886",
+  "dataset_license": "CC BY-NC-SA 4.0",
+  "attribution": "Mosquito Alert Community (www.mosquitoalert.com)",
+  "training_software": "Ultralytics",
+  "training_software_license": "AGPL-3.0",
+  "model_license_restriction": "Non-commercial use and share-alike obligations apply to this dataset-derived model.",
+  "training_split": "Group-aware train split after excluding flagged MosqVision-3K overlap candidates.",
+  "validation_split": "Group-aware val split.",
+  "test_split": "Group-aware held-out test split; overlap candidates excluded by default.",
+  "source_grouping_limit": "The dataset CSV has no specimen/source ID; md5 and dihedral pHash are proxies, not source-aware identifiers.",
+  "metrics": {
+    "metrics/precision(B)": 0.963946906261624,
+    "metrics/recall(B)": 0.9683374440858658,
+    "metrics/mAP50(B)": 0.9854696634145007,
+    "metrics/mAP50-95(B)": 0.752315270295539,
+    "fitness": 0.752315270295539
+  },
+  "limitations": [
+    "One annotated box per image; additional mosquitoes may be unlabelled.",
+    "No mosquito-free images are provided, so background false-positive performance is not measured.",
+    "Anopheles and aegypti have very small documented sample counts; report class-wise uncertainty.",
+    "Model estimates require external review and are not confirmed identifications."
+  ],
+  "weights_file": "best.pt",
+  "weights_md5": "2055a6cd0333ff69b46bcfc2527bc57d",
+  "held_out_test_metrics": {
+    "metrics/precision(B)": 0.963946906261624,
+    "metrics/recall(B)": 0.9683374440858658,
+    "metrics/mAP50(B)": 0.9854696634145007,
+    "metrics/mAP50-95(B)": 0.752315270295539,
+    "fitness": 0.752315270295539
+  },
+  "held_out_error_analysis": {
+    "test_images": 1491,
+    "images_with_false_positive_or_false_negative": 68,
+    "true_positives_iou50": 1452,
+    "false_positives_iou50": 68,
+    "false_negatives_iou50": 39,
+    "matching_rule": "one ground-truth box per image, confidence >= 0.25, IoU >= 0.5",
+    "limitation": "No verified mosquito-free images are supplied; background false-positive performance is unmeasured."
+  },
+  "training_config": {
+    "model": "yolov8n.pt",
+    "epochs": 30,
+    "imgsz": 640,
+    "batch": -1,
+    "workers": 2,
+    "patience": 8,
+    "device": 0,
+    "seed": 42,
+    "dataset_yaml": "/content/ma_yolo_local/data.yaml",
+    "exclude_mosqvision_overlap_candidates": true,
+    "exclude_embedding_candidates": false,
+    "test_confidence_threshold_for_error_analysis": 0.25,
+    "test_iou_threshold_for_error_analysis": 0.5,
+    "ultralytics_version": "8.4.210"
+  },
+  "audit_findings_2026-11-27": [
+    "The perceptual-hash grouping used to build the split is invalid on this dataset (it links different mosquitoes on plain backgrounds).",
+    "Because of those false groups, 1,485 images were wrongly excluded and the validation set contained NO Culex images, so best.pt was selected without Culex validation.",
+    "Over-grouping cannot hide exact or near copies, but different photos of the same specimen may still be shared between train and test.",
+    "Held-out recall at IoU 0.5 and confidence 0.25: 1452/1491 (0.974); a fixed median-box baseline reaches IoU 0.5 on 0.086 of the same images."
+  ]
+}

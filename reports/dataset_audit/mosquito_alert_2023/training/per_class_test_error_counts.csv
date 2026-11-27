@@ -1,0 +1,7 @@
+class_label,true_positives_iou50,false_positives_iou50,false_negatives_iou50
+aegypti,7,0,0
+albopictus,655,31,18
+anopheles,11,0,0
+culex,633,34,18
+culiseta,87,0,0
+japonicus-koreicus,59,3,3

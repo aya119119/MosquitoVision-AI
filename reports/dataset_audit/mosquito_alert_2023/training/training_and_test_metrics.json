@@ -1,0 +1,38 @@
+{
+  "status": "trained",
+  "training_config": {
+    "model": "yolov8n.pt",
+    "epochs": 30,
+    "imgsz": 640,
+    "batch": -1,
+    "workers": 2,
+    "patience": 8,
+    "device": 0,
+    "seed": 42,
+    "dataset_yaml": "/content/ma_yolo_local/data.yaml",
+    "exclude_mosqvision_overlap_candidates": true,
+    "exclude_embedding_candidates": false,
+    "test_confidence_threshold_for_error_analysis": 0.25,
+    "test_iou_threshold_for_error_analysis": 0.5,
+    "ultralytics_version": "8.4.210"
+  },
+  "checkpoint_used_for_evaluation": "best.pt",
+  "held_out_test_metrics": {
+    "metrics/precision(B)": 0.963946906261624,
+    "metrics/recall(B)": 0.9683374440858658,
+    "metrics/mAP50(B)": 0.9854696634145007,
+    "metrics/mAP50-95(B)": 0.752315270295539,
+    "fitness": 0.752315270295539
+  },
+  "held_out_error_analysis": {
+    "test_images": 1491,
+    "images_with_false_positive_or_false_negative": 68,
+    "true_positives_iou50": 1452,
+    "false_positives_iou50": 68,
+    "false_negatives_iou50": 39,
+    "matching_rule": "one ground-truth box per image, confidence >= 0.25, IoU >= 0.5",
+    "limitation": "No verified mosquito-free images are supplied; background false-positive performance is unmeasured."
+  },
+  "training_run_directory_on_drive": "/content/drive/MyDrive/MosquitoVision/models/detection/mosquito_alert_2023/yolov8n_grouped_v1",
+  "test_evaluation_directory": "/content/ma_audit_reports/training/held_out_test"
+}

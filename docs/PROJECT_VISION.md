@@ -44,7 +44,7 @@ MosquitoVision AI consists of four main layers.
 | Visual Intelligence | Detection, morphology analysis, taxonomic identification, uncertainty assessment | PyTorch, YOLOv8, U-Net, ConvNeXt-Tiny |
 | Environmental Intelligence | Environmental data collection, processing, feature engineering, and analysis | GBIF, NASA POWER, Pandas, GeoPandas |
 | Predictive Intelligence | Estimate mosquito occurrence likelihood and environmental suitability | XGBoost, Random Forest, scikit-learn |
-| Geospatial and Decision Support | Display observations, environmental conditions, predictions, and surveillance priorities | Python, Folium, Plotly, Streamlit |
+| Geospatial and Decision Support | Display observations, environmental conditions, predictions, and surveillance priorities | Next.js, React, TypeScript, Tailwind CSS, FastAPI, Folium/Plotly visual outputs |
 
 Each layer has a specific responsibility but contributes to a shared surveillance workflow.
 
@@ -315,9 +315,9 @@ Its existing class labels do not automatically provide detection boxes, segmenta
 
 ### Dataset B — AI Mosquito Alert Challenge 2023
 
-**Source:** https://zenodo.org/records/10522893
+**Source:** Zenodo record 15063886, DOI 10.5281/zenodo.15063886. Record 10522893 is unrelated.
 
-The dataset contains approximately 10,357 labelled images with bounding-box annotations and multiple taxonomic categories.
+The dataset contains 10,357 labelled images with one bounding-box annotation per image and multiple taxonomic categories. Verified counts and class imbalance are documented in `docs/DATASETS.md`.
 
 **Purpose:**
 
@@ -331,17 +331,19 @@ The annotations include bounding boxes, not full pixel-level masks.
 
 The taxonomy must be harmonised with the existing dataset before combining labels. For example, a broad Anopheles category cannot be treated as equivalent to a particular Anopheles species.
 
-**License:** CC-BY-NC-SA 4.0. This dataset is suitable for research under its license conditions but has non-commercial restrictions that must be respected. It cannot automatically be incorporated into a commercial training pipeline.
+**License:** CC BY-NC-SA 4.0. The archive's `license.txt` is stricter than its Zenodo metadata field. Derived data and weights trained on this dataset remain non-commercial and share-alike; credit the Mosquito Alert Community.
 
 ### Dataset C — Comprehensive Mosquito Wing Image Repository (2025)
 
 **Source:** Scientific Data publication and associated dataset.
 
-This repository contains approximately:
+The paper reports:
 
 - 18,104 wing images.
 - 10,500 specimens.
 - Nine mosquito genera.
+
+The current BioImage Archive release contains 28,122 Culicidae rows and 741 wing segmentation masks. These are wing masks, not whole-mosquito segmentation masks. The measured selection manifest and file sizes remain pending.
 
 **Purpose:**
 
@@ -353,7 +355,7 @@ This repository contains approximately:
 
 The wing images are a different visual domain from ordinary whole-body photographs. Their use will therefore be separated from whole-body detection and classification experiments.
 
-**License:** The reported image-data license is CC-BY 4.0, subject to verification of the actual downloadable files and associated metadata.
+**License:** CC BY 4.0 for the archive dataset. The authors' classifier code repositories have no identified license; do not reuse that code.
 
 ### Dataset Integration Strategy
 
@@ -698,9 +700,9 @@ The system will distinguish model estimates from verified field observations.
 ## 6.3 Proposed Technologies
 
 - **Python:** Main programming language.
-- **Streamlit:** Initial interactive dashboard.
-- **Folium:** Interactive geographical maps.
-- **Plotly:** Environmental and predictive visualisations.
+- **Next.js, React, TypeScript, and Tailwind CSS:** Local web dashboard, prepared for eventual Vercel frontend deployment.
+- **FastAPI:** Separate Python inference and data API; it requires an independent Python deployment and persistent storage.
+- **Folium and Plotly:** Optional map and research-visual generation within Python; no fabricated dashboard results.
 - **GeoPandas:** Geospatial data processing.
 - **Pandas and NumPy:** Data preparation and analysis.
 - **PyTorch:** Visual deep-learning models.
@@ -925,8 +927,9 @@ The project will primarily be developed in Python.
 - Grad-CAM implementation compatible with PyTorch.
 
 **Application**
-- Streamlit.
-- Python-based model inference modules.
+- Next.js, React, TypeScript, and Tailwind CSS frontend.
+- Separate FastAPI service calling Python inference modules.
+- Local-first storage; production identity, persistent storage, security, and privacy review are prerequisites for public deployment.
 
 Exact library versions will be recorded in a requirements file after the initial environment is tested.
 

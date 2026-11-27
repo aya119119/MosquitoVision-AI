@@ -1,0 +1,7 @@
+max_hamming,unique_mv_matched_full,unique_mv_matched_tight,unique_mv_matched_square,unique_mv_matched_any,mv_files_matched_any,ma_images_matched,matched_with_same_genus
+0,1,0,0,1,2,1,0
+2,18,6,30,45,136,65,4
+4,99,92,146,196,669,509,27
+6,275,355,418,525,1766,2109,75
+8,491,715,714,815,2453,4491,120
+10,718,963,930,999,2825,6817,155

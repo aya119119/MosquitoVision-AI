@@ -14,7 +14,13 @@ Sub-packages (see docs/SPEC.md for status):
     geospatial      - grids, coverage, priority index and maps (Phase 7-8)
     utils           - configuration, paths, seeds
 """
-from .classification.v1_baseline import MosquitoClassifier
-
 __all__ = ["MosquitoClassifier"]
 __version__ = "0.2.0"
+
+
+def __getattr__(name: str):
+    """Import the classifier (and therefore PyTorch) only when it is asked for, so dataset tools stay light."""
+    if name == "MosquitoClassifier":
+        from .classification.v1_baseline import MosquitoClassifier
+        return MosquitoClassifier
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

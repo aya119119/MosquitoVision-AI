@@ -1,0 +1,28 @@
+{
+  "model": "Ultralytics YOLOv8n single-class mosquito detector",
+  "status": "trained",
+  "dataset": "AI Mosquito Alert Challenge Dataset 2023, Zenodo 15063886",
+  "dataset_doi": "10.5281/zenodo.15063886",
+  "dataset_license": "CC BY-NC-SA 4.0",
+  "attribution": "Mosquito Alert Community (www.mosquitoalert.com)",
+  "training_software": "Ultralytics",
+  "training_software_license": "AGPL-3.0",
+  "model_license_restriction": "Non-commercial use and share-alike obligations apply to this dataset-derived model.",
+  "training_split": "Group-aware train split after excluding flagged MosqVision-3K overlap candidates.",
+  "validation_split": "Group-aware val split.",
+  "test_split": "Group-aware held-out test split; overlap candidates excluded by default.",
+  "source_grouping_limit": "The dataset CSV has no specimen/source ID; md5 and dihedral pHash are proxies, not source-aware identifiers.",
+  "metrics": {
+    "metrics/precision(B)": 0.963946906261624,
+    "metrics/recall(B)": 0.9683374440858658,
+    "metrics/mAP50(B)": 0.9854696634145007,
+    "metrics/mAP50-95(B)": 0.752315270295539,
+    "fitness": 0.752315270295539
+  },
+  "limitations": [
+    "One annotated box per image; additional mosquitoes may be unlabelled.",
+    "No mosquito-free images are provided, so background false-positive performance is not measured.",
+    "Anopheles and aegypti have very small documented sample counts; report class-wise uncertainty.",
+    "Model estimates require external review and are not confirmed identifications."
+  ]
+}
