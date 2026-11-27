@@ -1,0 +1,4 @@
+split,Aedes,Anopheles,Culex,total,share_%
+train,715,685,651,2051,68.4
+val,132,155,122,409,13.6
+test,153,160,227,540,18.0

@@ -1,0 +1,23 @@
+{
+  "class_names": [
+    "Aedes",
+    "Anopheles",
+    "Culex"
+  ],
+  "img_size": 128,
+  "model_kwargs": {
+    "num_classes": 3,
+    "channels": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "dropout": 0.5,
+    "use_bn": true
+  },
+  "confidence_threshold": 0.4,
+  "weights_file": "best_mosquito_cnn_weights.pth",
+  "model_name": "exp2_improved",
+  "test_accuracy": 0.9815
+}

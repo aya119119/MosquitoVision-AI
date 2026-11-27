@@ -1,0 +1,86 @@
+{
+  "note": "Produced by colab/01_visual_v1_audit.ipynb with the package preprocessing (RGB -> Lanczos 128 -> /255).",
+  "weights_file": "best_mosquito_cnn_weights.pth",
+  "weights_md5": "89b08090c0a5bd121b1d2c6302aadd03",
+  "tolerance": 0.001,
+  "environment": {
+    "python": "3.12.2",
+    "torch": "2.11.0+cpu",
+    "pillow": "12.3.0",
+    "numpy": "2.3.3"
+  },
+  "samples": [
+    {
+      "file": "samples/aedes_01.jpg",
+      "true_label": "Aedes",
+      "label": "Aedes",
+      "confidence": 0.9994613528251648,
+      "probabilities": {
+        "Aedes": 0.9994613528251648,
+        "Anopheles": 0.0005380137590691447,
+        "Culex": 6.517756219182047e-07
+      },
+      "source_md5": "009763fe33bc69246c858816920443e4"
+    },
+    {
+      "file": "samples/aedes_02.jpg",
+      "true_label": "Aedes",
+      "label": "Aedes",
+      "confidence": 0.9764649271965027,
+      "probabilities": {
+        "Aedes": 0.9764649271965027,
+        "Anopheles": 0.023495061323046684,
+        "Culex": 4.004515358246863e-05
+      },
+      "source_md5": "01649c4a2004d030a930e0c372a1cb09"
+    },
+    {
+      "file": "samples/anopheles_01.jpg",
+      "true_label": "Anopheles",
+      "label": "Aedes",
+      "confidence": 0.7646401524543762,
+      "probabilities": {
+        "Aedes": 0.7646401524543762,
+        "Anopheles": 0.2336660772562027,
+        "Culex": 0.0016938343178480864
+      },
+      "source_md5": "003d75efe226d2b166ad3ddf53c2e0cf"
+    },
+    {
+      "file": "samples/anopheles_02.jpg",
+      "true_label": "Anopheles",
+      "label": "Aedes",
+      "confidence": 0.5780985951423645,
+      "probabilities": {
+        "Aedes": 0.5780985951423645,
+        "Anopheles": 0.42167744040489197,
+        "Culex": 0.00022390186495613307
+      },
+      "source_md5": "0138cfe3492d62934c6d3fabf01aa3af"
+    },
+    {
+      "file": "samples/culex_01.jpg",
+      "true_label": "Culex",
+      "label": "Culex",
+      "confidence": 0.9999995231628418,
+      "probabilities": {
+        "Aedes": 1.1222688556244975e-07,
+        "Anopheles": 3.520113409649639e-07,
+        "Culex": 0.9999995231628418
+      },
+      "source_md5": "25ba66ea7cee82890dbc88cfb1dc867f"
+    },
+    {
+      "file": "samples/culex_02.jpg",
+      "true_label": "Culex",
+      "label": "Culex",
+      "confidence": 0.9999995231628418,
+      "probabilities": {
+        "Aedes": 3.369366297079068e-08,
+        "Anopheles": 4.937554649586673e-07,
+        "Culex": 0.9999995231628418
+      },
+      "source_md5": "3e5dc9822d03611f7a0144ba7823edd0"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Versions tested on 2026-11-27 (Python 3.12, Windows, CPU). Target environment: Python 3.11 (Colab/GPU).
+# Install:  pip install -r requirements.txt  &&  pip install -e .
+torch==2.11.0
+torchvision==0.26.0
+pillow==12.3.0
+numpy==2.3.3
+scipy==1.16.2
+pandas==2.3.3
+scikit-learn==1.7.2
+matplotlib==3.10.7
+pyyaml==6.0.3
+requests==2.32.5
+pytest==9.1.1
+# Later phases (pinned when first used and tested): timm, ultralytics, segmentation-models-pytorch, grad-cam,
+# albumentations, opencv-python-headless, geopandas, xgboost, streamlit, folium, plotly

@@ -1,0 +1,4 @@
+name,notes,params,lr,weight_decay,scheduler,epochs_run,best_epoch,best_val_loss,val_acc_at_best,train_acc_at_best,train_val_gap,minutes,candidate,model_kwargs
+exp0_no_augmentation,"baseline CNN, NO augmentation (ablation)",93635,0.001,0.0,False,30,30,0.064,0.9853,0.9576,-0.0277,0.83,False,"{""num_classes"": 3, ""channels"": [32, 64, 128], ""dropout"": 0.5, ""use_bn"": false}"
+exp1_baseline,roadmap baseline + augmentation,93635,0.001,0.0,False,30,24,0.1633,0.9267,0.9025,-0.0242,2.87,True,"{""num_classes"": 3, ""channels"": [32, 64, 128], ""dropout"": 0.5, ""use_bn"": false}"
+exp2_improved,BatchNorm + 4th conv block + weight decay + LR scheduler,390147,0.001,0.0001,True,25,18,0.039,0.9902,0.9615,-0.0287,2.42,True,"{""num_classes"": 3, ""channels"": [32, 64, 128, 256], ""dropout"": 0.5, ""use_bn"": true}"

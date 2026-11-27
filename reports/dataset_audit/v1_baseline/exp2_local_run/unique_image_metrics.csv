@@ -1,0 +1,9 @@
+split,class,n_unique,correct,recall_or_acc,wilson95
+val,Aedes,55,55,1.0,"(0.9347, 1.0)"
+val,Anopheles,102,99,0.9706,"(0.9171, 0.9899)"
+val,Culex,5,5,1.0,"(0.5655, 1.0)"
+val,ALL,162,159,0.9815,"(0.947, 0.9937)"
+test,Aedes,61,61,1.0,"(0.9408, 1.0)"
+test,Anopheles,93,87,0.9355,"(0.8663, 0.9701)"
+test,Culex,9,9,1.0,"(0.7008, 1.0)"
+test,ALL,163,157,0.9632,"(0.922, 0.983)"

@@ -1,0 +1,10 @@
+{
+ "python": "3.13.18",
+ "torch": "2.14.1+cpu",
+ "pillow": "11.3.0",
+ "numpy": "2.4.6",
+ "pandas": "2.2.3",
+ "sklearn": "1.6.1",
+ "scipy": "1.16.3",
+ "in_colab": true
+}

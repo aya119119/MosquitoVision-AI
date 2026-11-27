@@ -1,0 +1,23 @@
+
+MOSQUITOVISION AI - EVALUATION REPORT (draft)
+=============================================
+Selected model : exp2_improved (390,147 trainable parameters)
+Test images    : 540   |   Test accuracy: 98.15%   |   Misclassified: 10
+
+Per-class recall: {'Aedes': np.float64(1.0), 'Anopheles': np.float64(0.938), 'Culex': np.float64(1.0)}
+
+Uncertainty rule: confidence < 0.40 -> "Uncertain prediction - expert verification recommended"
+  (threshold chosen on validation data; target accepted accuracy 90%, min coverage 50%)
+  Test coverage: 100.0%
+
+LIMITATIONS
+ 1. Genus-level labels only; exact species are not identified.
+ 2. Identification is not pathogen detection.
+ 3. Dataset merges several sources and is not representative of Moroccan mosquito populations.
+ 4. One random (duplicate-aware) split: results come from the same distribution as training data.
+ 5. Behaviour on different cameras, backgrounds, lighting and blur is untested here (see Extension C).
+
+MY ANALYSIS (write here):
+ - Weakest class and likely reason: ...
+ - Patterns in the misclassified images: ...
+ - Possible label errors found: ...

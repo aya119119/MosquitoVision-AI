@@ -1,0 +1,9 @@
+perturbation,acc_unique_test,mean_conf,n_wrong,wrong_flagged_uncertain,pred_share_Aedes,pred_share_Anopheles,pred_share_Culex
+clean,0.8712,0.8598,21,0,0.503,0.442,0.055
+blur r=1,0.9693,0.8349,5,0,0.405,0.54,0.055
+blur r=2,0.6687,0.8064,54,0,0.123,0.865,0.012
+darker x0.7,0.7791,0.8287,36,0,0.442,0.558,0.0
+brighter x1.3,0.7362,0.867,43,0,0.62,0.307,0.074
+jpeg q=30,0.9018,0.8662,16,0,0.472,0.472,0.055
+downscale 64px,0.7117,0.799,47,0,0.16,0.822,0.018
+zoom out 0.6,0.9448,0.7798,9,0,0.405,0.552,0.043

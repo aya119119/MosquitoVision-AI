@@ -1,0 +1,15 @@
+probe,pred,conf,certain(flag)
+uniform grey,Anopheles,0.627,True
+uniform white,Aedes,0.648,True
+black,Anopheles,0.552,True
+uniform noise,Anopheles,1.0,True
+horizontal gradient,Anopheles,0.835,True
+corner-only Aedes #0,Anopheles,0.609,True
+corner-only Aedes #1,Aedes,0.505,True
+corner-only Aedes #2,Anopheles,0.684,True
+corner-only Anopheles #0,Anopheles,0.996,True
+corner-only Anopheles #1,Anopheles,0.963,True
+corner-only Anopheles #2,Anopheles,0.892,True
+corner-only Culex #0,Culex,0.999,True
+corner-only Culex #1,Culex,0.995,True
+corner-only Culex #2,Culex,0.979,True

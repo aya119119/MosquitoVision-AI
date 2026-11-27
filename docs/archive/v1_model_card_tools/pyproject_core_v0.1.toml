@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mosquitovision"
+version = "0.1.0"
+description = "CNN that identifies mosquito genus (Aedes / Anopheles / Culex) from a photo. Research prototype."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["torch>=2.0", "pillow>=10.0", "numpy>=1.24"]
+
+[project.optional-dependencies]
+dashboard = ["streamlit>=1.30", "pandas"]
+api = ["fastapi>=0.100", "uvicorn", "python-multipart"]
+
+[project.scripts]
+mosquitovision = "mosquitovision.cli:main"
+
+[tool.setuptools]
+packages = ["mosquitovision"]
+
+[tool.setuptools.package-data]
+mosquitovision = ["weights/*.pth", "weights/*.json"]

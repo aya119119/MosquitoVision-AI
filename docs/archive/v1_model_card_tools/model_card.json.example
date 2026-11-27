@@ -1,0 +1,16 @@
+{
+  "model_name": "exp2_improved",
+  "version": "v1",
+  "classes": ["Aedes", "Anopheles", "Culex"],
+  "img_size": 128,
+  "input": "RGB, resize 128x128 (Lanczos), divide by 255, no mean/std normalisation",
+  "architecture": {"channels": [32, 64, 128, 256], "dropout": 0.5, "use_bn": true},
+  "parameters": 0,
+  "confidence_threshold": 0.0,
+  "threshold_selected_on": "validation set",
+  "test_accuracy": 0.0,
+  "per_class_recall": {"Aedes": 0.0, "Anopheles": 0.0, "Culex": 0.0},
+  "split_sizes": {"train": 0, "val": 0, "test": 0},
+  "limitations": ["genus-level only", "not pathogen detection", "training data not Moroccan", "no field validation yet"],
+  "NOTE": "EXAMPLE FILE WITH PLACEHOLDER ZEROS. Generate the real one in Colab and replace this file."
+}

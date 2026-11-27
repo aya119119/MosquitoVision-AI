@@ -1,0 +1,9 @@
+query_name,checklist,checklistKey,key,name,rank,status,matchType,confidence
+Aedes,COL_XR,7ddf754f-d193-4cc9-b351-99906754a03b,BXWKF,"Aedes Meigen, 1818",GENUS,ACCEPTED,EXACT,92
+Aedes,Backbone,d7dddbf4-2cf0-4f39-9b2a-bb099caae36c,7924646,"Aedes Meigen, 1818",GENUS,ACCEPTED,EXACT,94
+Anopheles,COL_XR,7ddf754f-d193-4cc9-b351-99906754a03b,BXWM4,"Anopheles Meigen, 1818",GENUS,ACCEPTED,EXACT,92
+Anopheles,Backbone,d7dddbf4-2cf0-4f39-9b2a-bb099caae36c,1650098,"Anopheles Meigen, 1818",GENUS,ACCEPTED,EXACT,94
+Culex,COL_XR,7ddf754f-d193-4cc9-b351-99906754a03b,BXWVS,"Culex Linnaeus, 1758",GENUS,ACCEPTED,EXACT,92
+Culex,Backbone,d7dddbf4-2cf0-4f39-9b2a-bb099caae36c,1497010,"Culex Linnaeus, 1758",GENUS,ACCEPTED,HIGHERRANK,92
+Culicidae,COL_XR,7ddf754f-d193-4cc9-b351-99906754a03b,8SG,"Culicidae Meigen, 1818",FAMILY,ACCEPTED,EXACT,92
+Culicidae,Backbone,d7dddbf4-2cf0-4f39-9b2a-bb099caae36c,3346,Culicidae,FAMILY,ACCEPTED,EXACT,94

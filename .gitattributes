@@ -1,0 +1,6 @@
+# Normalise line endings in the repository; keep binaries untouched
+* text=auto
+*.pth binary
+*.png binary
+*.jpg binary
+*.ipynb text eol=lf

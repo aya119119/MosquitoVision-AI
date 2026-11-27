@@ -1,0 +1,4 @@
+split_v2,Aedes,Anopheles,Culex
+test,34,60,3
+train,151,289,14
+val,30,69,3

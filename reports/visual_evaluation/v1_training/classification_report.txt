@@ -1,0 +1,12 @@
+Model: exp2_improved
+Test accuracy: 0.9815
+
+              precision    recall  f1-score   support
+
+       Aedes      0.939     1.000     0.968       153
+   Anopheles      1.000     0.938     0.968       160
+       Culex      1.000     1.000     1.000       227
+
+    accuracy                          0.981       540
+   macro avg      0.980     0.979     0.979       540
+weighted avg      0.983     0.981     0.981       540

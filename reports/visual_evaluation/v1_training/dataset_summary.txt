@@ -1,0 +1,23 @@
+
+DATASET SUMMARY - MosqVision-3K (Zenodo DOI 10.5281/zenodo.14238701)
+---------------------------------------------------------------------
+Total image files found        : 3000
+Readable images                : 3000
+Unreadable images              : 0
+Images per class               : {'Aedes': 1000, 'Anopheles': 1000, 'Culex': 1000}
+Image formats                  : {'JPEG': 3000}
+Colour modes                   : {'RGB': 3000}
+Width  (min / median / max)    : 224 / 224 / 224
+Height (min / median / max)    : 224 / 224 / 224
+Exact duplicate files          : 1919
+Redundant (near-)duplicate imgs: 1923
+Images with conflicting labels : 0
+
+KNOWN LIMITATIONS (from the dataset description)
+ - Three GENUS-level labels only (not exact species).
+ - Merged from several sources (MosquitoAlert, Mendeley Data, IEEE DataPort, Dryad) -> mixed cameras / backgrounds.
+ - Not specific to Morocco.
+ - A photo cannot reveal whether a mosquito is infected.
+
+MY OBSERVATIONS (complete after looking at the gallery & plots):
+ - ...

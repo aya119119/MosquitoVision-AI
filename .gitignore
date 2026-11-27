@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+# raw and processed data are re-created by scripts/notebooks; never committed
+data/raw/*/*
+data/processed/*/*
+!data/raw/*/.gitkeep
+!data/processed/*/.gitkeep
+data/uploads/*
+!data/uploads/.gitkeep
+data/*.db
+# large training artefacts from Colab
+*.zip

@@ -1,0 +1,383 @@
+{
+  "model_name": "exp2_improved",
+  "role": "Visual AI - Baseline V1 (frozen; not the final visual system)",
+  "version": "v1",
+  "classes": [
+    "Aedes",
+    "Anopheles",
+    "Culex"
+  ],
+  "img_size": 128,
+  "input": "RGB, resize 128x128 (Lanczos), divide by 255, no mean/std normalisation",
+  "architecture": {
+    "num_classes": 3,
+    "channels": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "dropout": 0.5,
+    "use_bn": true
+  },
+  "parameters": 390147,
+  "weights_md5": "89b08090c0a5bd121b1d2c6302aadd03",
+  "confidence_threshold": 0.4,
+  "threshold_selected_on": "validation set (training notebook)",
+  "threshold_note": "Max softmax over 3 classes is always >= 1/3, so a 0.40 threshold flags almost nothing; it is NOT a calibrated uncertainty measure.",
+  "dataset": {
+    "name": "MosqVision-3K",
+    "doi": "10.5281/zenodo.14238701",
+    "files": 3000,
+    "unique_files_md5": 1081,
+    "max_copies_of_one_file": 41,
+    "unique_per_split_class": {
+      "Aedes": {
+        "test": 61,
+        "train": 286,
+        "val": 55
+      },
+      "Anopheles": {
+        "test": 93,
+        "train": 444,
+        "val": 102
+      },
+      "Culex": {
+        "test": 9,
+        "train": 26,
+        "val": 5
+      }
+    }
+  },
+  "metrics_as_originally_reported_with_duplicates": {
+    "test_accuracy": 0.9814814814814815,
+    "val_accuracy": 0.9902200488997555,
+    "reproduced_with_package_preprocessing": true
+  },
+  "metrics_unique_images": [
+    {
+      "split": "val",
+      "class": "Aedes",
+      "n_unique": 55,
+      "correct": 55,
+      "recall_or_acc": 1.0,
+      "wilson95": [
+        0.9347,
+        1.0
+      ]
+    },
+    {
+      "split": "val",
+      "class": "Anopheles",
+      "n_unique": 102,
+      "correct": 99,
+      "recall_or_acc": 0.9706,
+      "wilson95": [
+        0.9171,
+        0.9899
+      ]
+    },
+    {
+      "split": "val",
+      "class": "Culex",
+      "n_unique": 5,
+      "correct": 5,
+      "recall_or_acc": 1.0,
+      "wilson95": [
+        0.5655,
+        1.0
+      ]
+    },
+    {
+      "split": "val",
+      "class": "ALL",
+      "n_unique": 162,
+      "correct": 159,
+      "recall_or_acc": 0.9815,
+      "wilson95": [
+        0.947,
+        0.9937
+      ]
+    },
+    {
+      "split": "test",
+      "class": "Aedes",
+      "n_unique": 61,
+      "correct": 61,
+      "recall_or_acc": 1.0,
+      "wilson95": [
+        0.9408,
+        1.0
+      ]
+    },
+    {
+      "split": "test",
+      "class": "Anopheles",
+      "n_unique": 93,
+      "correct": 87,
+      "recall_or_acc": 0.9355,
+      "wilson95": [
+        0.8663,
+        0.9701
+      ]
+    },
+    {
+      "split": "test",
+      "class": "Culex",
+      "n_unique": 9,
+      "correct": 9,
+      "recall_or_acc": 1.0,
+      "wilson95": [
+        0.7008,
+        1.0
+      ]
+    },
+    {
+      "split": "test",
+      "class": "ALL",
+      "n_unique": 163,
+      "correct": 157,
+      "recall_or_acc": 0.9632,
+      "wilson95": [
+        0.922,
+        0.983
+      ]
+    }
+  ],
+  "balanced_accuracy_unique_test": {
+    "balanced_acc_unique_test": 0.9785,
+    "bootstrap95": [
+      0.9598,
+      0.993
+    ]
+  },
+  "near_duplicate_leakage_check": {
+    "phash<= 4": 161,
+    "phash<= 8": 224,
+    "phash<= 12": 305,
+    "cos>= 0.95": 137,
+    "cos>= 0.9": 286,
+    "n_val_test_unique": 325
+  },
+  "calibration_unique_images": {
+    "n_val_unique": 162,
+    "n_test_unique": 163,
+    "temperature_fitted_on_val": 0.5914,
+    "T=1 (as deployed)": {
+      "test_ECE": 0.0309,
+      "test_Brier": 0.051,
+      "test_NLL": 0.0846,
+      "share_below_threshold": 0.0
+    },
+    "T=0.59 (candidate)": {
+      "test_ECE": 0.021,
+      "test_Brier": 0.0514,
+      "test_NLL": 0.0802,
+      "share_below_threshold": 0.0
+    }
+  },
+  "background_shortcut_tests": {
+    "border_only_balanced_acc_unique_test": 0.8829,
+    "chance": 0.3333,
+    "confusion(rows=true Aedes,Anopheles,Culex)": [
+      [
+        54,
+        7,
+        0
+      ],
+      [
+        21,
+        71,
+        1
+      ],
+      [
+        0,
+        0,
+        9
+      ]
+    ],
+    "cnn_on_corner_patches_acc_unique_test": 0.7362,
+    "cnn_on_corner_patches_per_class": {
+      "Aedes": 0.3934,
+      "Anopheles": 0.957,
+      "Culex": 0.7778
+    }
+  },
+  "ood_probes": [
+    {
+      "probe": "uniform grey",
+      "pred": "Anopheles",
+      "conf": 0.6269999743,
+      "certain(flag)": true
+    },
+    {
+      "probe": "uniform white",
+      "pred": "Aedes",
+      "conf": 0.6480000019,
+      "certain(flag)": true
+    },
+    {
+      "probe": "black",
+      "pred": "Anopheles",
+      "conf": 0.5519999862,
+      "certain(flag)": true
+    },
+    {
+      "probe": "uniform noise",
+      "pred": "Anopheles",
+      "conf": 1.0,
+      "certain(flag)": true
+    },
+    {
+      "probe": "horizontal gradient",
+      "pred": "Anopheles",
+      "conf": 0.8349999785,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Aedes #0",
+      "pred": "Anopheles",
+      "conf": 0.6090000272,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Aedes #1",
+      "pred": "Aedes",
+      "conf": 0.5049999952,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Aedes #2",
+      "pred": "Anopheles",
+      "conf": 0.6840000153,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Anopheles #0",
+      "pred": "Anopheles",
+      "conf": 0.9959999919,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Anopheles #1",
+      "pred": "Anopheles",
+      "conf": 0.9629999995,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Anopheles #2",
+      "pred": "Anopheles",
+      "conf": 0.8920000196,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Culex #0",
+      "pred": "Culex",
+      "conf": 0.9990000129,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Culex #1",
+      "pred": "Culex",
+      "conf": 0.9950000048,
+      "certain(flag)": true
+    },
+    {
+      "probe": "corner-only Culex #2",
+      "pred": "Culex",
+      "conf": 0.9789999723,
+      "certain(flag)": true
+    }
+  ],
+  "robustness_unique_test": [
+    {
+      "perturbation": "clean",
+      "acc_unique_test": 0.9632,
+      "mean_conf": 0.9523,
+      "n_wrong": 6,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.411,
+      "pred_share_Anopheles": 0.534,
+      "pred_share_Culex": 0.055
+    },
+    {
+      "perturbation": "blur r=1",
+      "acc_unique_test": 0.9693,
+      "mean_conf": 0.9449,
+      "n_wrong": 5,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.405,
+      "pred_share_Anopheles": 0.54,
+      "pred_share_Culex": 0.055
+    },
+    {
+      "perturbation": "blur r=2",
+      "acc_unique_test": 0.8712,
+      "mean_conf": 0.821,
+      "n_wrong": 21,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.325,
+      "pred_share_Anopheles": 0.675,
+      "pred_share_Culex": 0.0
+    },
+    {
+      "perturbation": "darker x0.7",
+      "acc_unique_test": 0.7485,
+      "mean_conf": 0.8411,
+      "n_wrong": 41,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.227,
+      "pred_share_Anopheles": 0.724,
+      "pred_share_Culex": 0.049
+    },
+    {
+      "perturbation": "brighter x1.3",
+      "acc_unique_test": 0.7791,
+      "mean_conf": 0.8834,
+      "n_wrong": 36,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.528,
+      "pred_share_Anopheles": 0.368,
+      "pred_share_Culex": 0.104
+    },
+    {
+      "perturbation": "jpeg q=30",
+      "acc_unique_test": 0.9571,
+      "mean_conf": 0.9496,
+      "n_wrong": 7,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.399,
+      "pred_share_Anopheles": 0.552,
+      "pred_share_Culex": 0.049
+    },
+    {
+      "perturbation": "downscale 64px",
+      "acc_unique_test": 0.8896,
+      "mean_conf": 0.8344,
+      "n_wrong": 18,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.344,
+      "pred_share_Anopheles": 0.656,
+      "pred_share_Culex": 0.0
+    },
+    {
+      "perturbation": "zoom out 0.6",
+      "acc_unique_test": 0.8957,
+      "mean_conf": 0.8712,
+      "n_wrong": 17,
+      "wrong_flagged_uncertain": 0,
+      "pred_share_Aedes": 0.362,
+      "pred_share_Anopheles": 0.638,
+      "pred_share_Culex": 0.0
+    }
+  ],
+  "limitations": [
+    "genus-level only",
+    "not pathogen detection",
+    "training data not Moroccan",
+    "no field validation yet",
+    "heavy exact duplication; few unique Culex images",
+    "see background-shortcut tests",
+    "single random split, single source dataset"
+  ]
+}
