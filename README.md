@@ -17,13 +17,14 @@ This application does not diagnose disease, detect infection, establish mosquito
 
 | Component | Status |
 |---|---|
-| Baseline V1 classifier and audit | Frozen and documented; known generalisation and confidence limitations |
-| Dataset A duplicate/split tools | Implemented and tested |
-| Dataset B Mosquito Alert audit | Ready-to-run Colab audit + optional checkpoint-aware YOLOv8 training notebook; dataset has not been downloaded/run yet |
-| Dataset C wing audit | Audit code is present; measured selection outputs are still pending |
-| GBIF | API client and preliminary audit workflow are present; DOI-backed download and completed gate report are pending |
-| Local web dashboard | Next.js frontend and FastAPI backend implemented; local API tests included |
-| Detection, body segmentation, V2, environmental prediction | Not yet trained or evaluated; see [docs/PROGRESS.md](docs/PROGRESS.md) |
+| Baseline V1 classifier and audit | Frozen and documented; audit corrected with verified duplicates (section 2b) |
+| Dataset A duplicate/split tools | Geometric verification (`datasets/verify.py`) and verified grouped split; tested |
+| Dataset B Mosquito Alert audit + detector | Run in Colab: YOLOv8n trained (test recall@IoU0.5 0.974 on 1,491 images). Its pHash split is invalid; see `reports/dataset_audit/mosquito_alert_2023/REVIEW_FINDINGS.md` |
+| Detector in the app | Optional (`pip install -e ".[detection]"`); external check in `reports/visual_evaluation/detector_ma_v1_external/` |
+| ConvNeXt-Tiny classifier V2 (+ multi-scale fusion) | Notebook 02 ready and smoke-tested; **not yet run on real data** |
+| Environmental suitability (GBIF + NASA POWER + RF/XGBoost) | Pipeline implemented and tested, notebook 03 ready; **not yet run on the full region** |
+| Local web dashboard | Next.js + FastAPI: upload, detector boxes, expert portal, suitability map page |
+| Segmentation, wing experiment, multi-task heads | Not started; see [docs/PROGRESS.md](docs/PROGRESS.md) |
 
 ## Run locally
 
@@ -87,6 +88,18 @@ The prepared notebook is [notebooks/01_dataset_audit_mosquito_alert.ipynb](noteb
 6. Put the ZIP in `reports/dataset_audit/mosquito_alert_2023/` in this repository and share that ZIP for review. Do not unzip it over existing project files.
 
 The notebook defaults to running training and requires a GPU for that step. If no GPU can be assigned, it warns and completes the audit without training; the output clearly records that no model metrics were produced.
+
+## Colab notebooks (run in this order)
+
+| Notebook | Runtime | Result zip → put it in |
+|---|---|---|
+| `notebooks/01_dataset_audit_mosquito_alert.ipynb` | T4 GPU | done (`reports/dataset_audit/mosquito_alert_2023/`) |
+| `notebooks/02_convnext_classifier.ipynb` | T4 GPU, several hours (resumes after a disconnect) | `classifier_results.zip` → unzip into `reports/visual_evaluation/classifier_v2/` |
+| `notebooks/03_environmental_suitability.ipynb` | CPU is enough, roughly 1–3 h, mostly downloads | `environmental_results.zip` → unzip into `reports/environmental_evaluation/suitability_v1/` |
+
+Upload the notebook in Colab (File → Upload notebook), set the runtime, then Runtime → Run all. Notebook 03 clones this
+repository from GitHub, so push your latest commit first. Every notebook saves progress to Google Drive: after a
+disconnect, run all again and it continues.
 
 ## Project documentation
 

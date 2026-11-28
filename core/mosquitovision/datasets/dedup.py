@@ -60,13 +60,18 @@ def dihedral_phashes(image: Image.Image) -> np.ndarray:
     return np.stack([phash_bits(v) for v in dihedral_variants(image)])
 
 
-def min_dihedral_distance(hashes: np.ndarray) -> np.ndarray:
+def min_dihedral_distance(hashes: np.ndarray, block: int = 32) -> np.ndarray:
     """Pairwise distance matrix D[i, j] = min over the 8 variants of j of Hamming(original_i, variant_j).
 
-    `hashes` has shape (N, 8, 64). Memory is N*N*8*64 booleans, so process at most a few thousand images at once.
+    `hashes` has shape (N, 8, 64). Rows are computed `block` at a time so that only block*N*8*64 booleans are in
+    memory at once (about 17 MB for 1,000 images); the result itself is a small N x N table of int16.
     """
     original = hashes[:, 0, :]
-    return (hashes[None, :, :, :] != original[:, None, None, :]).sum(-1).min(-1)
+    out = np.empty((len(hashes), len(hashes)), dtype=np.int16)
+    for start in range(0, len(hashes), block):
+        rows = original[start:start + block, None, None, :]
+        out[start:start + block] = (hashes[None, :, :, :] != rows).sum(-1, dtype=np.int16).min(-1)
+    return out
 
 
 class _UnionFind:

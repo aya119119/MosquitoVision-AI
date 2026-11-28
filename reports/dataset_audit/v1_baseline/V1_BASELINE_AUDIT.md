@@ -30,6 +30,27 @@ The original split grouped only byte-identical copies, so there is no exact-copy
 
 Note: pHash does not catch shifted or zoomed copies, so 653 independent photos is an **upper bound**.
 
+### 2b. Re-check with geometric verification (2026-11-28)
+
+On Mosquito Alert, pHash turned out to link *different* mosquitoes on plain backgrounds (`reports/dataset_audit/mosquito_alert_2023/REVIEW_FINDINGS.md`). So the numbers above were re-measured with a stricter method: one image must align onto the other (mirror, rotation, shift, zoom) and the fine detail must then match (`core/mosquitovision/datasets/verify.py`). Results: `reports/dataset_audit/existing_3000/verified_summary.json`, pairs to inspect in `verified_gallery.png`.
+
+| Measure | Value |
+|---|---|
+| Verified copy pairs among 1,081 unique files | 483, **0 across labels** |
+| pHash ≤ 4 pairs confirmed | 416 of 462 (on this dataset pHash was mostly right) |
+| Copies missed by pHash ≤ 4 (shifted or zoomed) | 67 |
+| Independent photos (verified groups) | **645**: Aedes 203, Anopheles 422, **Culex 20**; largest group 4 |
+| New grouped split | `data/splits/existing_3000_verified_groups.csv` (`split_v2`): Culex test = **3 groups** |
+
+V1's original split, unique images, split by whether a **verified** copy is in train (`predictions_all_rows.csv`):
+
+| Set | With copy in train | Without copy in train |
+|---|---|---|
+| Validation | 80 images, accuracy 0.988 | 82 images, accuracy 0.976 |
+| Test | 90 images, accuracy 0.967 | **73 images, accuracy 0.959** (Anopheles 46/49, Aedes 21/21, Culex 3/3) |
+
+**Correction.** The statement above that "only 6 of 163 test images have no twin" came from loose thresholds (pHash > 12 *and* cosine < 0.90). With verified copies, 73 test images have no copy in train, and V1 still scores 0.959 on them. So copies inflated V1's score less than first claimed. The remaining concerns still hold: these images come from the same source and background as training (Section 4), and Culex has only 3 such test images. Some zoomed crops of one photo score just below the threshold (see the gallery), so 645 is still an upper bound.
+
 ## 3. Accuracy, counted honestly
 
 | Test set | n | Accuracy (95% Wilson CI) |
@@ -92,11 +113,11 @@ The older `v1_training/robustness.csv` reports 0.996 on clean images, not 0.9815
 
 ## 9. Consequences for V2 (what changes)
 
-1. V2 experiments on Dataset A use `data/splits/existing_3000_groups.csv` (`split_v2`). It keeps every copy family in one partition, but leaves only **3 Culex groups for testing**. Dataset A alone cannot give a credible Culex test result.
+1. V2 experiments on Dataset A use `data/splits/existing_3000_verified_groups.csv` (`split_v2`; replaces the pHash-based `existing_3000_groups.csv`). It keeps every copy family in one partition, but leaves only **3 Culex groups for testing**. Dataset A alone cannot give a credible Culex test result.
 2. **Mosquito Alert 2023 is the external test set**, provided the overlap check in `notebooks/01_dataset_audit_mosquito_alert.ipynb` shows it is independent of Dataset A.
 3. Background tests (border-only, corner-only, and swapped backgrounds once masks exist) are repeated for every V2 model, with V1 as the reference.
 4. The V2 pipeline needs a "no mosquito / not analysable" outcome (detection + OOD check), and must report the share of errors its review flag catches (risk–coverage).
 
 ## 10. Plain-language summary
 
-The original model scores 98% because its test images are mostly copies or mirror images of its training images. It can also guess the genus from the paper behind the mosquito, especially for Culex, which has only about 20 independent photos. Its confidence flag never warns about its mistakes, and it calls random noise "Anopheles" with full confidence. We keep it unchanged as the baseline that V2 must beat on new images.
+The original model's 98% counts duplicate files several times. On unique test images that have no verified copy in training it still scores about 96%, but all of them come from the same source and backgrounds as training (see Section 2b). It can also guess the genus from the paper behind the mosquito, especially for Culex, which has only about 20 independent photos. Its confidence flag never warns about its mistakes, and it calls random noise "Anopheles" with full confidence. We keep it unchanged as the baseline that V2 must beat on new images.

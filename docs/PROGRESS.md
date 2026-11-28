@@ -1,6 +1,40 @@
 # MosquitoVision AI implementation progress
 
-Last updated: **2026-11-27**. This file records verified state only; an empty output or planned task is not reported as completed.
+Last updated: **2026-11-28**. Verified state only. Nothing below claims a result that was not measured.
+
+## Status by phase
+
+| Phase | Status | Evidence | What is left |
+|---|---|---|---|
+| 0 Foundation | ✅ | Frozen V1 reproduces 98.15% (with duplicates); regression tests | - |
+| 1 Dataset audits | 🟡 | Dataset A: verified duplicates (645 independent photos, Culex 20; `V1_BASELINE_AUDIT.md` 2b). Dataset B: audited in Colab (10,357 images, licence, boxes); its pHash split found invalid (`REVIEW_FINDINGS.md`) | Dataset C (wings) manifest; GBIF DOI download for publication |
+| 2 Detection | 🟡 Baseline trained | YOLOv8n, test recall@IoU0.5 0.974 (1,452/1,491); external check on Dataset A and non-mosquito images; in the app | Retrain on the corrected split (restores 1,485 wrongly excluded images, gives Culex validation) |
+| 3 Segmentation | ⬜ | Annotation workflow written | SAM 2 proposals notebook, 150–300 corrected masks (your 3–8 h), U-Net |
+| 4 ConvNeXt + fusion | 🟡 Ready to run | Notebook 02 (verified split, ConvNeXt-Tiny ×3 seeds, fusion ×3, Dataset A run, cross-dataset tests) passed a CPU smoke test incl. disconnect/resume | **Run notebook 02 in Colab**; wing experiment; attribute heads need real labels |
+| 5 Reliability | 🟡 | Temperature scaling, risk–coverage, unknown-input tests, review threshold, Grad-CAM are inside notebook 02 | Results come with notebook 02 |
+| 6 Environmental data | 🟡 Ready to run | `environmental/climate.py` (NASA POWER, past-only windows), GBIF client and filters; real-data test run on Tunisia worked | **Run notebook 03** (full region) |
+| 7 Suitability | 🟡 Ready to run | `prediction/` RF + XGBoost, target-group and random background, spatial-block and later-year validation, month-only and location-only baselines, grouped importance, model-spread maps; 7 tests | Results come with notebook 03 |
+| 8 Platform | 🟡 | Upload + V1 + detector boxes, expert portal, suitability map page (desktop and phone checked in a browser) | Climate charts on the Environment page; validated observations on the map once experts exist; deployment only with your approval |
+| 9 Research evaluation | ⬜ | - | After notebooks 02 and 03: ablations, write-up, literature review |
+
+## Checks run on 2026-11-28
+
+| Check | Result |
+|---|---|
+| `tests/test_environment_pipeline.py` + `tests/test_dedup.py` | 10 passed (synthetic world: planted climate signal recovered, warm month scores higher) |
+| XGBoost path | Trained and selected on synthetic data (xgboost 3.0.5) |
+| Real-data pipeline run (Tunisia, 2015–2025, relaxed gate) | Worked end to end: 380 GBIF records, 63 climate cells, 0 failed downloads. **Too little data for any conclusion: plumbing test only** |
+| `tests/test_expert_portal.py` | 12 passed (incl. new suitability endpoint) |
+| Full suite | 68 passed, 1 skipped |
+| Frontend typecheck, lint, build | Pass; suitability page checked at 1280 px and 390 px, no horizontal scroll, no browser errors |
+| Notebook 02 smoke test | First attempt crashed in PyTorch on this laptop (out of memory, about 600 MB free); with batch 2 it passed a simulated disconnect, resumed at epoch 2 and produced the results zip. Colab uses batch 64 on a 16 GB GPU |
+
+## Known limits to keep in mind
+- Suitability is relative to where people record mosquitoes; it is not presence, abundance or risk.
+- Dataset A has 20 independent Culex photos; any Culex result on it is very uncertain.
+- No expert has reviewed anything; the portal has no accounts until you add real ones.
+
+## Earlier records
 
 ## Execution status
 

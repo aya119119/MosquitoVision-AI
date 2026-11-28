@@ -191,3 +191,12 @@ def test_detection_is_returned_and_stored_without_changing_the_genus_prediction(
 
 def test_missing_detector_is_reported_as_null(client):
     assert _upload(client)["prediction"]["detection"] is None
+
+
+def test_suitability_is_404_until_results_exist_then_served(client, tmp_path, monkeypatch):
+    path = tmp_path / "suitability.json"
+    monkeypatch.setenv("MV_SUITABILITY_PATH", str(path))
+    assert client.get("/api/suitability").status_code == 404
+    path.write_text(json.dumps({"schema": 1, "genera": {}}), encoding="utf-8")
+    answer = client.get("/api/suitability")
+    assert answer.status_code == 200 and answer.json()["schema"] == 1

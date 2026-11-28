@@ -5,7 +5,7 @@ export default function EnvironmentPage() {
     <ModuleNotice
       phase="Phase 6 · Environmental intelligence"
       title="Environmental monitoring"
-      description="The GBIF search client and NASA POWER settings are present in the Python project. This page will display audited occurrence and climate records after the workflows produce their validated outputs."
+      description="The GBIF and NASA POWER pipeline is implemented and tested (core/mosquitovision/environmental, prediction). Its maps appear on the Suitability page after notebook 03 has run. Climate time series per area will be added here."
       requirement="A GBIF occurrence audit and DOI-backed download, the regional study-area gate, and NASA POWER data with quality checks are prerequisites. No credentials or downloaded records are included in this local build."
     />
   );

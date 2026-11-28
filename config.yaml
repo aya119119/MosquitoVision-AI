@@ -105,3 +105,19 @@ grid:
   # 0.25-deg grid would repeat identical climate values. Change only together with a finer climate source.
   cell_deg: 0.5
   spatial_block_deg: 2.0           # heuristic block size for spatial cross-validation
+
+# Environmental suitability models (core/mosquitovision/prediction). All values are heuristic starting points.
+prediction:
+  first_year: 2000                 # records and climate used for training
+  last_year: 2025                  # last complete year
+  windows_days: [7, 14, 30, 90]    # weather summarised over the days before an observation
+  min_window_coverage: 0.8
+  map_years: [2016, 2025]          # maps average these years
+  primary_feature_set: climate_season   # no latitude/longitude: the map must rest on environment, not memorised places
+  spatial_folds: 5
+  temporal_test_share: 0.25
+  max_failed_climate_share: 0.02
+  bbox: [-18.0, 19.0, 21.0, 52.0]  # lon_min, lat_min, lon_max, lat_max
+  countries_geojson_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
+  land_geojson_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_land.geojson
+  natural_earth_codes: {MA: MAR, DZ: DZA, TN: TUN, ES: ESP, PT: PRT, FR: FRA, IT: ITA}

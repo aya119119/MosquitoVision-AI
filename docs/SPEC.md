@@ -7,16 +7,16 @@ Living document; updated **2026-11-27**. The project vision is in `PROJECT_VISIO
 | Module | Status | Evidence / location |
 |---|---|---|
 | Baseline V1 classifier | ✅ Frozen; audited | `core/mosquitovision/classification/v1_baseline.py`, `models/vision/v1_baseline/` |
-| Dataset A duplicate tools and grouped split | ✅ Implemented and tested | `core/mosquitovision/datasets/`, `data/splits/existing_3000_groups.csv` |
-| Dataset B Mosquito Alert audit | 🟡 Notebook and builder exist; full dataset audit has not run | `notebooks/01_dataset_audit_mosquito_alert.ipynb` |
+| Dataset A duplicate tools and grouped split | ✅ Implemented and tested | `core/mosquitovision/datasets/`, `data/splits/existing_3000_verified_groups.csv` (pHash version superseded) |
+| Dataset B Mosquito Alert audit | ✅ Run in Colab; pHash split invalid, rebuilt by notebook 02 | `reports/dataset_audit/mosquito_alert_2023/REVIEW_FINDINGS.md` |
 | Dataset C wing repository audit | 🟡 Audit code exists; selection and mask outputs are pending | `core/mosquitovision/datasets/wing_repository.py` |
 | GBIF preliminary audit | 🟡 Client and audit script exist; gate report is incomplete | `core/mosquitovision/environmental/gbif.py`, `reports/dataset_audit/gbif/` |
-| Detection (YOLOv8) | ⬜ Not implemented; awaits Dataset B audit outputs | `core/mosquitovision/detection/` |
+| Detection (YOLOv8) | 🟡 Baseline trained (Colab) and served in the app; retrain on corrected split pending | `core/mosquitovision/detection/`, `models/detection/yolov8n_ma_v1/` |
 | Body segmentation (SAM-assisted → U-Net) | ⬜ Workflow preparation in progress; no corrected masks exist | `core/mosquitovision/segmentation/`, `docs/MASK_ANNOTATION_WORKFLOW.md` |
-| ConvNeXt, fusion, and supported morphology heads | ⬜ Not implemented; no expert-verified attribute labels | `core/mosquitovision/features/`, `core/mosquitovision/morphology/` |
-| Reliability and explainability | 🟡 Calibration utilities exist; V2 quality/OOD/Grad-CAM not implemented | `core/mosquitovision/uncertainty/` |
-| Environmental data and suitability | 🟡 GBIF client exists; no finished climate dataset or trained suitability model | `core/mosquitovision/environmental/`, `core/mosquitovision/prediction/` |
-| Local platform | 🟡 Next.js frontend and FastAPI API implemented; real local flow/tests in progress | `frontend/`, `app/backend/` |
+| ConvNeXt, fusion, and supported morphology heads | 🟡 ConvNeXt-Tiny and fusion in notebook 02 (smoke-tested, not yet run); attribute heads need expert labels | `notebooks/02_convnext_classifier.ipynb` |
+| Reliability and explainability | 🟡 Calibration, risk–coverage, unknown inputs and Grad-CAM implemented in notebook 02; results pending | `core/mosquitovision/uncertainty/`, notebook 02 |
+| Environmental data and suitability | 🟡 GBIF + NASA POWER + RF/XGBoost pipeline implemented and tested; full-region run pending (notebook 03) | `core/mosquitovision/environmental/`, `core/mosquitovision/prediction/` |
+| Local platform | 🟡 Upload, V1, detector boxes, expert portal and suitability map work locally (browser-checked) | `frontend/`, `app/backend/` |
 | Research evaluation | ⬜ No V2 experiments or paper results claimed | `reports/research_results/` |
 
 ## Decisions recorded

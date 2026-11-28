@@ -200,6 +200,25 @@ def health() -> Dict[str, Any]:
     }
 
 
+def suitability_path() -> Path:
+    """Results of notebooks/03_environmental_suitability.ipynb, unzipped into the reports folder."""
+    from mosquitovision.utils.config import repo_path
+
+    configured = os.environ.get("MV_SUITABILITY_PATH")
+    return Path(configured) if configured else repo_path(
+        "reports/environmental_evaluation/suitability_v1/suitability.json")
+
+
+@app.get("/api/suitability")
+def suitability() -> FileResponse:
+    """Monthly relative-suitability maps per genus, exactly as written by the pipeline (404 until it has run)."""
+    path = suitability_path()
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="No suitability results yet. Run notebook 03 and unzip its "
+                                                    "results into reports/environmental_evaluation/suitability_v1/.")
+    return FileResponse(path, media_type="application/json")
+
+
 @app.get("/api/summary")
 def summary() -> Dict[str, int]:
     """Return persisted observation and review counts."""

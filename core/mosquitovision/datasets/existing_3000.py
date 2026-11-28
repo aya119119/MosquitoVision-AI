@@ -1,4 +1,6 @@
-"""Dataset A (MosqVision-3K, Zenodo 10.5281/zenodo.14238701): manifest, near-duplicate groups, leakage-safe split.
+"""SUPERSEDED by verified_groups.py (pHash can link different photos; see V1_BASELINE_AUDIT.md section 2b).
+
+Dataset A (MosqVision-3K, Zenodo 10.5281/zenodo.14238701): manifest, near-duplicate groups, leakage-safe split.
 
 Run:
     python -m mosquitovision.datasets.existing_3000 --data-dir data/raw/existing_3000/Mosquito_dataset

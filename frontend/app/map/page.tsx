@@ -5,7 +5,7 @@ export default function GeographyPage() {
     <ModuleNotice
       phase="Phases 7–8 · Geospatial decision support"
       title="Geographical view"
-      description="Maps will combine validated observations, environmental coverage, and suitable-area estimates. There are no real map layers to plot yet."
+      description="The monthly suitability map with GBIF record coverage and model uncertainty is on the Suitability page. This page will add expert-validated observations from the portal once real verifications exist."
       requirement="A map will be added only when geospatial outputs exist, and will show observation coverage and uncertainty alongside every suitability layer."
     />
   );

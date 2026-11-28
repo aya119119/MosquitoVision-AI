@@ -33,7 +33,7 @@ Read `docs/PROJECT_VISION.md`; it is the source of truth for the vision. In shor
 |---|---|
 | `core/mosquitovision/classification/v1_baseline.py`: `MosquitoClassifier` (`predict`, `predict_batch`, `predict_folder`), CLI `mosquitovision` | **Done, FROZEN** (Baseline V1 = `exp2_improved`; weights in `models/vision/v1_baseline/`) |
 | V1 audit | **Done**: `reports/dataset_audit/v1_baseline/V1_BASELINE_AUDIT.md` |
-| `datasets/dedup.py`, `datasets/splits.py`, `datasets/existing_3000.py` (md5 + dihedral pHash grouping, leakage-safe split) | **Done + tested**; `data/splits/existing_3000_groups.csv` (`split_v2`) |
+| `datasets/dedup.py`, `datasets/splits.py`, `datasets/existing_3000.py` (md5 + dihedral pHash grouping, leakage-safe split) | **Done + tested**; `data/splits/existing_3000_verified_groups.csv` (`split_v2`, geometric verification in `datasets/verify.py`; the pHash file is superseded) |
 | `uncertainty/calibration.py` (ECE, Brier, NLL, temperature scaling, risk–coverage) | **Done + tested** |
 | `utils/config.py`, `config.yaml` | **Done** |
 | GBIF preliminary audit, wing-repository audit, Mosquito Alert audit notebook | **Phase 1, in progress**; see `docs/SPEC.md` |
@@ -42,8 +42,8 @@ Read `docs/PROJECT_VISION.md`; it is the source of truth for the vision. In shor
 
 **Key V1 facts (measured):**
 - Reported 98.15% test accuracy, reproduced exactly with the package preprocessing.
-- The dataset has only 1,081 unique files and about 653 independent photos (Culex: about 20).
-- Mirrored and rotated copies sit across train and test: only 6 of 163 unique test images have no visual twin in train.
+- The dataset has only 1,081 unique files and about 645 independent photos after geometric verification (Culex: 20).
+- Mirrored and rotated copies sit across train and test in V1's split: 90 of 163 unique test images have a verified copy in train. V1 scores 0.959 on the other 73, but they share the source and backgrounds of training.
 - A classifier using only the image border reaches 88% balanced accuracy, against 33% chance.
 - The `certain` flag caught 0 errors, and random noise is classified as "Anopheles, 100%".
 

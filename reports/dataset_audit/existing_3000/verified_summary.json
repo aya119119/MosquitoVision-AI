@@ -1,0 +1,85 @@
+{
+  "method": "SIFT + RANSAC similarity alignment + fine-detail correlation (datasets/verify.py)",
+  "copy_score_threshold": 0.6,
+  "unique_images": 1081,
+  "candidate_pairs": 44048,
+  "verified_copy_pairs": 483,
+  "verified_copy_pairs_cross_label": 0,
+  "score_histogram": {
+    "0.0": 43244,
+    "0.1": 286,
+    "0.2": 17,
+    "0.3": 4,
+    "0.4": 8,
+    "0.5": 6,
+    "0.6": 9,
+    "0.7": 14,
+    "0.8": 38,
+    "0.9": 422
+  },
+  "phash_le4_pairs": 462,
+  "phash_le4_pairs_confirmed": 416,
+  "verified_pairs_missed_by_phash_le4": 67,
+  "independent_groups_per_class": {
+    "Aedes": 203,
+    "Anopheles": 422,
+    "Culex": 20
+  },
+  "largest_group": 4,
+  "split_v2_groups": {
+    "Aedes": {
+      "test": 29,
+      "train": 144,
+      "val": 30
+    },
+    "Anopheles": {
+      "test": 67,
+      "train": 291,
+      "val": 64
+    },
+    "Culex": {
+      "test": 3,
+      "train": 14,
+      "val": 3
+    }
+  },
+  "original_v1_split": {
+    "val_with_verified_copy_in_train": {
+      "n": 80,
+      "accuracy": 0.9875,
+      "per_class_correct": {
+        "Aedes": "36/36",
+        "Anopheles": "41/42",
+        "Culex": "2/2"
+      }
+    },
+    "val_without_copy_in_train": {
+      "n": 82,
+      "accuracy": 0.9756,
+      "per_class_correct": {
+        "Aedes": "19/19",
+        "Anopheles": "58/60",
+        "Culex": "3/3"
+      }
+    },
+    "test_with_verified_copy_in_train": {
+      "n": 90,
+      "accuracy": 0.9667,
+      "per_class_correct": {
+        "Aedes": "40/40",
+        "Anopheles": "41/44",
+        "Culex": "6/6"
+      }
+    },
+    "test_without_copy_in_train": {
+      "n": 73,
+      "accuracy": 0.9589,
+      "per_class_correct": {
+        "Aedes": "21/21",
+        "Anopheles": "46/49",
+        "Culex": "3/3"
+      }
+    }
+  },
+  "seconds": 1925
+}
