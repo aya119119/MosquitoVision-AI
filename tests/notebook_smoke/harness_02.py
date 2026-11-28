@@ -22,7 +22,7 @@ script = run / "nb.py"
 subprocess.run([sys.executable, str(repo / "notebooks" / "_build_02_classifier.py"), str(script)], check=True)
 s = script.read_text(encoding="utf-8")
 config = {"EPOCHS": "2", "BATCH": os.environ.get("MV_SMOKE_BATCH", "8"), "NUM_WORKERS": "0", "REQUIRE_GPU": "False",
-          "SEEDS": "[0]", "DEDUP_TOP_K": "5"}
+          "SEEDS": "[0]", "DEDUP_TOP_K": "5", "ALLOW_FULL_DOWNLOAD": "True"}
 for key, value in config.items():
     s, n = re.subn(rf"^{key}\s*=.*$", f"{key} = {value}", s, count=1, flags=re.M)
     assert n == 1, key

@@ -65,9 +65,20 @@ md(r'''
 6. Reliability: temperature scaling, ECE, Brier, risk-coverage, "unknown mosquito" and non-mosquito inputs, Grad-CAM.
 7. Zips the results (`classifier_results.zip`) and downloads it.
 
-**How to run:** Runtime -> Change runtime type -> **T4 GPU** -> Save, then **Runtime -> Run all**. Allow Google Drive.
-**If Colab disconnects:** Run all again. Finished steps and finished training runs are reused from Drive.
-**Runtime:** not measured; expect a few hours.
+**Run it on Kaggle (free GPU, about 30 hours per week)**
+1. Download `mosquito_alert_2023_allcrops224.zip` from your Google Drive (`MosquitoVision/data/processed/`).
+2. kaggle.com -> Datasets -> New Dataset -> upload that zip -> keep it **Private** -> Create.
+3. kaggle.com -> Code -> New Notebook -> File -> Import Notebook -> upload this file.
+4. Right panel: **Add Input** -> your dataset. Settings: **Accelerator = GPU T4 x2**, **Internet = On**
+   (both need a phone-verified account).
+5. Click **Save Version -> Save & Run All (Commit)**. It runs in the background; you can close the browser.
+6. When it finishes, open the version -> **Output** -> download `classifier_results.zip`.
+If a run is cut off, add the previous version's output as an extra input and run again: finished parts are reused.
+
+**Or on Colab:** Runtime -> T4 GPU -> **Run all** (always Run all after a reconnect: finished steps are reused from
+Drive, nothing large is downloaded again). Without a GPU, Run all still does the preparation and saves it.
+
+**Runtime:** not measured on real data; expect a few hours.
 
 **Licence:** the crops and the models trained on Mosquito Alert are derived from data under **CC BY-NC-SA 4.0** (credit:
 Mosquito Alert Community, doi:10.5281/zenodo.15063886): non-commercial, share-alike. ImageNet-pretrained weights are
@@ -82,12 +93,21 @@ code(r'''
 # ===== 1. CONFIG - the only cell you may need to edit =====
 import os
 
-DRIVE_ROOT     = os.environ.get("MV_DRIVE_ROOT", "/content/drive/MyDrive/MosquitoVision")
+# Where is this running? Kaggle, Google Colab, or an ordinary Jupyter.
+ENV = "kaggle" if os.path.isdir("/kaggle/working") else ("colab" if os.path.isdir("/content") else "local")
+_ROOT = {"kaggle": "/kaggle/working/MosquitoVision", "colab": "/content/drive/MyDrive/MosquitoVision",
+         "local": os.path.abspath("MosquitoVision_work")}[ENV]
+_LOCAL = {"kaggle": "/kaggle/temp", "colab": "/content", "local": os.path.abspath("nb02_local")}[ENV]
+# Folders searched for data you attached (Kaggle puts attached datasets under /kaggle/input)
+INPUT_ROOTS = [r for r in os.environ.get("MV_INPUT_DIRS", "/kaggle/input" if ENV == "kaggle" else "").split(os.pathsep) if r]
+ALLOW_FULL_DOWNLOAD = False  # True ONLY if you do not have the crop cache zip: downloads 10.4 GB (about 1 hour)
+
+DRIVE_ROOT     = os.environ.get("MV_DRIVE_ROOT", _ROOT)    # results and checkpoints are kept here
 MOSQVISION_DIR = os.environ.get("MV_MOSQVISION_DIR", f"{DRIVE_ROOT}/data/extracted/Mosquito_dataset")
 CROP_CACHE     = f"{DRIVE_ROOT}/data/processed/mosquito_alert_2023_allcrops224.zip"
 RUNS_DIR       = f"{DRIVE_ROOT}/models/classification/v2"
 DRIVE_REPORTS  = f"{DRIVE_ROOT}/reports/visual_evaluation/classifier_v2"
-LOCAL_ROOT     = os.environ.get("MA_LOCAL_ROOT", "/content")
+LOCAL_ROOT     = os.environ.get("MA_LOCAL_ROOT", _LOCAL)
 ZENODO_API     = os.environ.get("MA_ZENODO_API", "https://zenodo.org/api/records/15063886")
 ZIP_KEY        = "mosquito_dataset_ai_v1.zip"
 USER_AGENT     = "research-notebook/1.0 (generic research client)"
@@ -111,17 +131,20 @@ BATCH = 64
 LR_BACKBONE, LR_HEAD, WEIGHT_DECAY = 5e-5, 5e-4, 0.05
 PRETRAINED = os.environ.get("MV_PRETRAINED", "1") == "1"
 NUM_WORKERS = 2
-REQUIRE_GPU = True           # set False only to check the code on a CPU (training would take days)
+print("running on:", ENV, "| working folder:", DRIVE_ROOT)
+REQUIRE_GPU = True           # without a GPU the notebook still prepares the data (cells up to the splits), then stops
 ''')
 
 code(r'''
 # ===== 2. SETUP =====
-try:
-    from google.colab import drive, files
-    IN_COLAB = True
-    drive.mount("/content/drive")
-except ImportError:
-    IN_COLAB = False
+IN_COLAB = False
+if ENV == "colab":
+    try:
+        from google.colab import drive, files
+        IN_COLAB = True
+        drive.mount("/content/drive")
+    except ImportError:
+        pass
 
 import base64, copy, hashlib, io, json, logging, math, platform, random, shutil, time, zipfile
 from collections import defaultdict
@@ -151,11 +174,29 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefm
 log = logging.getLogger("nb02")
 Image.MAX_IMAGE_PIXELS = 200_000_000
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-if REQUIRE_GPU and DEVICE != "cuda":
-    raise RuntimeError("No GPU. Choose Runtime -> Change runtime type -> T4 GPU -> Save, then Run all again.")
+if DEVICE == "cuda":
+    try:                                                   # some cards (e.g. P100) are listed but cannot run this PyTorch
+        torch.nn.functional.conv2d(torch.ones(1, 1, 8, 8, device="cuda"), torch.ones(1, 1, 3, 3, device="cuda")).sum().item()
+    except RuntimeError as e:
+        raise RuntimeError(f"This GPU does not work with the installed PyTorch ({e}). On Kaggle choose Settings -> "
+                           "Accelerator -> GPU T4 x2.") from None
+CAN_TRAIN = DEVICE == "cuda" or not REQUIRE_GPU
+if not CAN_TRAIN:
+    print("No GPU: the data preparation below will run and be saved; the notebook stops before training.")
 WORK = Path(LOCAL_ROOT) / "nb02_work"; REPORTS = Path(LOCAL_ROOT) / "classifier_reports"; FIG = REPORTS / "figures"
 for d in [WORK, FIG, Path(RUNS_DIR), Path(DRIVE_REPORTS), Path(CROP_CACHE).parent]:
     d.mkdir(parents=True, exist_ok=True)
+
+# Continue earlier work: if an attached dataset (or an earlier notebook's output) holds finished runs or the duplicate
+# search, copy them into the working folder so they are not computed again.
+for root in INPUT_ROOTS:
+    for old in Path(root).rglob("verified_*_k*_top*.csv"):
+        if not (Path(DRIVE_REPORTS) / old.name).exists():
+            shutil.copyfile(old, Path(DRIVE_REPORTS) / old.name); print("reusing", old.name)
+    for marker in list(Path(root).rglob("done.json")) + list(Path(root).rglob("last.pt")):
+        target = Path(RUNS_DIR) / marker.parent.name
+        if marker.parent.parent.name == "v2" and not target.exists():
+            shutil.copytree(marker.parent, target); print("reusing training run", marker.parent.name)
 SUMMARY: Dict = {"notebook": "02_convnext_classifier",
                  "environment": {"python": platform.python_version(), "torch": torch.__version__,
                                  "torchvision": torchvision.__version__, "numpy": np.__version__, "opencv": cv2.__version__,
@@ -233,10 +274,26 @@ def square_box(x0, y0, x1, y1, w, h, margin):
     return int(round(sx)), int(round(sy)), int(round(sx + side)), int(round(sy + side))
 
 
-if not TABLE.exists() and Path(CROP_CACHE).exists():
-    print("Unpacking the crop cache from Drive ...")
-    with zipfile.ZipFile(CROP_CACHE) as z:
-        z.extractall(CROPS)
+if not TABLE.exists():
+    # 1) an already unpacked cache among the attached data (Kaggle unpacks uploaded zips by itself)
+    unpacked = [t.parent for root in INPUT_ROOTS for t in sorted(Path(root).rglob("ma_table.csv"))]
+    # 2) otherwise the cache zip: on Drive, or among the attached data
+    zips = ([Path(CROP_CACHE)] if Path(CROP_CACHE).exists() else
+            [z for root in INPUT_ROOTS for z in sorted(Path(root).rglob("*allcrops224*.zip"))])
+    if unpacked:
+        CROPS = unpacked[0]; TABLE = CROPS / "ma_table.csv"
+        print("Using the unpacked crop cache in", CROPS)
+    elif zips:
+        print("Unpacking the crop cache", zips[0], "...")
+        with zipfile.ZipFile(zips[0]) as z:
+            z.extractall(CROPS)
+
+if not TABLE.exists() and not ALLOW_FULL_DOWNLOAD:
+    raise RuntimeError(
+        "The crop cache was not found, so nothing was downloaded.\n"
+        f"  Colab: it should be at {CROP_CACHE} (is Google Drive mounted with the same account?)\n"
+        "  Kaggle: upload mosquito_alert_2023_allcrops224.zip as a Dataset and attach it (Add Input).\n"
+        "  No cache at all? Set ALLOW_FULL_DOWNLOAD = True in the config cell (10.4 GB).")
 
 if not TABLE.exists():
     r = requests.get(ZENODO_API, headers={"User-Agent": USER_AGENT}, timeout=60).json() if ZENODO_API.startswith("http") \
@@ -248,7 +305,7 @@ if not TABLE.exists():
     zp = Path(LOCAL_ROOT) / ZIP_KEY
     if not zp.exists():
         if shutil.disk_usage(LOCAL_ROOT).free < 1.3 * expected_size:
-            raise RuntimeError("Not enough free disk space on the Colab machine.")
+            raise RuntimeError("Not enough free disk space on this machine.")
         print(f"Downloading {expected_size / 1e9:.1f} GB ...")
         download_with_resume(entry["links"]["self"], zp, expected_size)
     if file_md5(zp) != expected_md5:
@@ -284,16 +341,41 @@ ma = pd.read_csv(TABLE)
 ma = ma[ma.ok].reset_index(drop=True)
 ma["path"] = [str(CROPS / (Path(n).stem + ".jpg")) for n in ma.img_fName]
 ma["genus"] = ma.class_label.map(TAXONOMY_TO_GENUS)
+missing = [p for p in ma.path if not os.path.exists(p)]
+if missing:
+    raise RuntimeError(f"{len(missing)} crop files listed in the table are missing, e.g. {missing[:3]}: the cache is incomplete.")
 print(len(ma), "crops |", ma.class_label.value_counts().to_dict())
 ''')
 
 code(r'''
 # ===== 5. VERIFIED DUPLICATE GROUPS (inside Mosquito Alert, inside your dataset, and between them) =====
 FOLDER_TO_GENUS = {"AEDES": "Aedes", "ANOPHELES": "Anopheles", "CULEX": "Culex"}
+MV_URL = "https://zenodo.org/api/records/14238701/files/mosquito-dataset-for-classification-cnn.zip/content"
+MV_MD5, MV_BYTES = "9e0a5362214732132368f0fb5cfc26ac", 56823727
+
+
+def genus_images(root: Path) -> list:
+    return [p for p in sorted(root.rglob("*.jpg")) if p.parent.name in FOLDER_TO_GENUS] if root.is_dir() else []
+
+
 mv_root = Path(MOSQVISION_DIR)
-mv_files = [p for p in sorted(mv_root.rglob("*.jpg")) if p.parent.name in FOLDER_TO_GENUS]
-if not mv_files:
-    raise RuntimeError(f"Your 3,000-image dataset was not found in {mv_root}. Fix MOSQVISION_DIR in the config cell.")
+for candidate in [mv_root] + [Path(r) for r in INPUT_ROOTS]:
+    found = genus_images(candidate)
+    if found:
+        mv_root = found[0].parent.parent
+        break
+if not genus_images(mv_root):                       # not on this machine: get the public copy from Zenodo (57 MB, CC BY 4.0)
+    mv_zip = Path(LOCAL_ROOT) / "mosqvision.zip"
+    if not mv_zip.exists():
+        print("Downloading your 3,000-image dataset from Zenodo (57 MB) ...")
+        download_with_resume(MV_URL, mv_zip, MV_BYTES)
+    if file_md5(mv_zip) != MV_MD5:
+        mv_zip.unlink(); raise RuntimeError("md5 mismatch for the 3,000-image dataset; run this cell again.")
+    with zipfile.ZipFile(mv_zip) as z:
+        z.extractall(Path(LOCAL_ROOT) / "mosqvision")
+    mv_root = genus_images(Path(LOCAL_ROOT) / "mosqvision")[0].parent.parent
+mv_files = genus_images(mv_root)
+print("3,000-image dataset:", mv_root)
 mv = pd.DataFrame({"path": [str(p) for p in mv_files], "genus": [FOLDER_TO_GENUS[p.parent.name] for p in mv_files],
                    "md5": [file_md5(p) for p in mv_files]})
 mv_all = len(mv)
@@ -558,6 +640,9 @@ def train_run(run: Dict) -> None:
     del model; torch.cuda.empty_cache()
 
 
+if not CAN_TRAIN:
+    raise RuntimeError("STOP (not an error in the code): the preparation is finished and saved in " + DRIVE_ROOT +
+                       ". Training needs a GPU: run this notebook on Kaggle (GPU T4 x2) or Colab with a GPU.")
 for run in RUNS:
     train_run(run)
 ''')
@@ -742,6 +827,9 @@ zip_path = shutil.make_archive(str(Path(LOCAL_ROOT) / "classifier_results"), "zi
 shutil.copy2(zip_path, Path(DRIVE_REPORTS) / Path(zip_path).name)
 print("Created", zip_path, f"({Path(zip_path).stat().st_size / 1e6:.0f} MB). Also saved on Drive in", DRIVE_REPORTS)
 print("Put classifier_results.zip in the project folder reports/visual_evaluation/classifier_v2/ and tell Claude.")
+if ENV == "kaggle":
+    shutil.copy2(zip_path, "/kaggle/working/classifier_results.zip")
+    print("Kaggle: download classifier_results.zip from the Output tab of this notebook.")
 if IN_COLAB:
     files.download(zip_path)
 ''')

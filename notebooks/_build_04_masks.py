@@ -18,8 +18,11 @@ CELLS = [
 3. Crops around each mosquito and asks **SAM 2** for a draft mask, using the dataset's bounding box as the prompt.
 4. Flags doubtful drafts (`check_first`) so you can look at them first.
 
-**How to run:** Runtime → Change runtime type → **T4 GPU** → Run all. About 30–60 min, mostly downloads.
-Photos and drafts are saved in Google Drive as they are made; after a disconnect, Run all again.
+**Where to run it**
+- **Kaggle:** Code → New Notebook → File → Import Notebook → this file. Settings: Accelerator **GPU T4 x2**,
+  Internet **On**. Then **Save Version → Save & Run All**. Download the zip from the version's **Output** tab.
+- **Colab:** Runtime → **T4 GPU** → Run all. Photos and drafts are saved in Drive; after a disconnect, Run all again.
+- **No GPU left:** it also works on a CPU runtime (Colab CPU is fine), only slower: expect a few hours.
 
 **At the end** `mask_proposals_v1.zip` is downloaded. Unzip it into
 `data/processed/segmentation/mask_proposals_v1/` in the project, then open the dashboard page **Masks**.
@@ -28,18 +31,29 @@ The drafts are **not** ground truth. They become gold-set masks only after you h
     ("code", """# 1. Settings
 import os
 REPO_URL   = "https://github.com/aya119119/MosquitoVision-AI.git"
-REPO_DIR   = os.environ.get("MV_REPO_DIR", "/content/MosquitoVision-AI")
-DRIVE_WORK = os.environ.get("MV_DRIVE_WORK", "/content/drive/MyDrive/MosquitoVision/segmentation/mask_proposals_v1")
+ENV = "kaggle" if os.path.isdir("/kaggle/working") else ("colab" if os.path.isdir("/content") else "local")
+BASE = {"kaggle": "/kaggle/working", "colab": "/content", "local": os.getcwd()}[ENV]
+REPO_DIR   = os.environ.get("MV_REPO_DIR", f"{BASE}/MosquitoVision-AI")
+DRIVE_WORK = os.environ.get("MV_DRIVE_WORK",
+    "/content/drive/MyDrive/MosquitoVision/segmentation/mask_proposals_v1" if ENV == "colab" else f"{BASE}/mask_proposals_work")
 ZIP_URL    = "https://zenodo.org/api/records/15063886/files/mosquito_dataset_ai_v1.zip/content"
 SAM_WEIGHTS = os.environ.get("MV_SAM_WEIGHTS", "sam2.1_b.pt")   # SAM 2.1 base, downloaded by Ultralytics
 LIMIT      = int(os.environ.get("MV_LIMIT", "0"))                # 0 = all selected photos
 WORKERS    = 8                                                   # parallel photo downloads"""),
     ("code", """# 2. Google Drive
-try:
-    from google.colab import drive
-    drive.mount("/content/drive")
-except ImportError:
-    pass                                  # not in Colab (smoke test): DRIVE_WORK is a local folder
+if ENV == "colab":
+    try:
+        from google.colab import drive
+        drive.mount("/content/drive")
+    except ImportError:
+        pass
+import shutil
+from pathlib import Path
+if ENV == "kaggle":                       # continue an earlier run if its output was attached with "Add Input"
+    for old in Path("/kaggle/input").rglob("rows"):
+        if (old.parent / "images").is_dir():
+            shutil.copytree(old.parent, DRIVE_WORK, dirs_exist_ok=True); print("reusing earlier drafts from", old.parent)
+            break
 os.makedirs(DRIVE_WORK, exist_ok=True)"""),
     ("code", """# 3. Code: clone the repository, install it and Ultralytics (SAM 2)
 import subprocess, sys
@@ -127,7 +141,7 @@ sheet.save(out / "contact_sheet_first24.jpg", quality=88)
     "Photos: AI Mosquito Alert Challenge Dataset 2023, Mosquito Alert Community, doi:10.5281/zenodo.15063886, "
     "CC BY-NC-SA 4.0. Crops and masks derived from them are non-commercial and share-alike.\\n"
     "Draft masks: SAM 2 (Meta, Apache-2.0) run through Ultralytics 8.4.210 (AGPL-3.0). Drafts are not ground truth.\\n")
-archive = Path("/content/mask_proposals_v1.zip" if os.path.isdir("/content") else out.parent / "mask_proposals_v1.zip")
+archive = Path(f"{BASE}/mask_proposals_v1.zip") if ENV != "local" else out.parent / "mask_proposals_v1.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_STORED) as z:          # JPEG/PNG are already compressed
     for name in ("manifest.csv", "contact_sheet_first24.jpg", "LICENSE_AND_ATTRIBUTION.txt"):
         z.write(out / name, name)

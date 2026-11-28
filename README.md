@@ -99,6 +99,11 @@ The notebook defaults to running training and requires a GPU for that step. If n
 | `notebooks/04_sam2_mask_proposals.ipynb` | T4 GPU, about 30–60 min | `mask_proposals_v1.zip` → unzip into `data/processed/segmentation/mask_proposals_v1/`, then use the Masks page |
 | `notebooks/03_environmental_suitability.ipynb` | CPU is enough, roughly 1–3 h, mostly downloads | `environmental_results.zip` → unzip into `reports/environmental_evaluation/suitability_v1/` |
 
+Notebooks 02–04 also run on **Kaggle** (free GPU): import the notebook, set Internet On and Accelerator GPU T4 x2,
+then Save Version → Save & Run All, and take the zip from the Output tab. For notebook 02, upload the crop cache
+(`mosquito_alert_2023_allcrops224.zip` from Drive) as a private Kaggle Dataset and attach it with Add Input, so the
+10.4 GB archive is not downloaded again. Notebooks 03 and 04 also work on a CPU runtime.
+
 Upload the notebook in Colab (File → Upload notebook), set the runtime, then Runtime → Run all. Notebook 03 clones this
 repository from GitHub, so push your latest commit first. Every notebook saves progress to Google Drive: after a
 disconnect, run all again and it continues.
