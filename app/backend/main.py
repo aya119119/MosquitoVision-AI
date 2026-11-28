@@ -18,6 +18,7 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import store
+from .masks import router as masks_router
 
 ALLOWED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -61,7 +62,7 @@ app.add_middleware(
         if origin.strip()
     ],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -198,6 +199,9 @@ def health() -> Dict[str, Any]:
         "model_available": config_exists and weight_file_exists,
         "prediction_status": "AI-generated, not expert-verified",
     }
+
+
+app.include_router(masks_router)
 
 
 def suitability_path() -> Path:
