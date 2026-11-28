@@ -4,6 +4,7 @@ const links = [
   { href: "/", label: "Overview" },
   { href: "/expert", label: "Expert portal" },
   { href: "/environment", label: "Environment" },
+  { href: "/masks", label: "Masks" },
   { href: "/predictions", label: "Suitability" },
   { href: "/map", label: "Geography" },
   { href: "/about", label: "About & licenses" },
