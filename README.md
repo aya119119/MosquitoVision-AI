@@ -24,7 +24,8 @@ This application does not diagnose disease, detect infection, establish mosquito
 | ConvNeXt-Tiny classifier V2 (+ multi-scale fusion) | Notebook 02 ready and smoke-tested; **not yet run on real data** |
 | Environmental suitability (GBIF + NASA POWER + RF/XGBoost) | Pipeline implemented and tested, notebook 03 ready; **not yet run on the full region** |
 | Local web dashboard | Next.js + FastAPI: upload, detector boxes, expert portal, suitability map page |
-| Segmentation, wing experiment, multi-task heads | Not started; see [docs/PROGRESS.md](docs/PROGRESS.md) |
+| Segmentation (SAM 2 drafts + mask correction page) | Notebook 04 and Masks page ready; no mask corrected yet |
+| U-Net, wing experiment, multi-task heads | Not started; see [docs/PROGRESS.md](docs/PROGRESS.md) |
 
 ## Run locally
 
@@ -95,6 +96,7 @@ The notebook defaults to running training and requires a GPU for that step. If n
 |---|---|---|
 | `notebooks/01_dataset_audit_mosquito_alert.ipynb` | T4 GPU | done (`reports/dataset_audit/mosquito_alert_2023/`) |
 | `notebooks/02_convnext_classifier.ipynb` | T4 GPU, several hours (resumes after a disconnect) | `classifier_results.zip` → unzip into `reports/visual_evaluation/classifier_v2/` |
+| `notebooks/04_sam2_mask_proposals.ipynb` | T4 GPU, about 30–60 min | `mask_proposals_v1.zip` → unzip into `data/processed/segmentation/mask_proposals_v1/`, then use the Masks page |
 | `notebooks/03_environmental_suitability.ipynb` | CPU is enough, roughly 1–3 h, mostly downloads | `environmental_results.zip` → unzip into `reports/environmental_evaluation/suitability_v1/` |
 
 Upload the notebook in Colab (File → Upload notebook), set the runtime, then Runtime → Run all. Notebook 03 clones this

@@ -1,0 +1,1411 @@
+% =====================================================================================================
+%  MosquitoVision AI - Project report
+%  Module: Convolutional Neural Networks (CNN)
+%  Author: Aya Driouche - Supervisor: Pr. Karim El Moutaouakil
+%  Build:  pdflatex main.tex (run twice for the table of contents and references)
+% =====================================================================================================
+\documentclass[11pt,a4paper]{report}
+
+% ---------- Encoding, language, fonts ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ---------- Page layout ----------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+% ---------- Maths, tables, figures ----------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc,shapes.geometric}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+% ---------- Colours ----------
+\definecolor{mvblue}{HTML}{1F4E79}
+\definecolor{mvaccent}{HTML}{2A78D6}
+\definecolor{mvorange}{HTML}{EB6834}
+\definecolor{mvgreen}{HTML}{1BAF7A}
+\definecolor{mvgrey}{HTML}{52514E}
+\definecolor{mvlight}{HTML}{EEF3F9}
+\definecolor{mvwarn}{HTML}{FFF4E5}
+
+\hypersetup{colorlinks=true,linkcolor=mvblue,citecolor=mvblue,urlcolor=mvaccent,
+  pdftitle={MosquitoVision AI - Project Report},pdfauthor={Aya Driouche}}
+
+% ---------- Headings ----------
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{mvblue}}
+  {\large\scshape Chapter \thechapter}
+  {4pt}
+  {\LARGE}
+  [\vspace{2pt}{\color{mvaccent}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{mvblue}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{mvblue!85!black}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{mvgrey}MosquitoVision AI}
+\fancyhead[R]{\small\color{mvgrey}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Captions, lists, tables ----------
+\captionsetup{font=small,labelfont={bf,color=mvblue},margin=0.5cm}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\sisetup{group-separator={,},group-minimum-digits=4}
+
+% ---------- Boxes ----------
+\newtcolorbox{keybox}[1][Key points]{colback=mvlight,colframe=mvblue,fonttitle=\bfseries,title=#1,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{warnbox}[1][Caution]{colback=mvwarn,colframe=mvorange,fonttitle=\bfseries,title=#1,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+
+% ---------- Code ----------
+\lstset{basicstyle=\ttfamily\small,keywordstyle=\color{mvblue}\bfseries,commentstyle=\color{mvgrey}\itshape,
+  frame=single,rulecolor=\color{mvgrey!40},backgroundcolor=\color{mvlight!60},breaklines=true,
+  columns=fullflexible,showstringspaces=false,language=Python,xleftmargin=4pt,xrightmargin=4pt}
+
+% ---------- TikZ styles ----------
+\tikzset{
+  blk/.style={draw=mvblue,fill=mvlight,rounded corners=2pt,align=center,font=\small,minimum height=1.0cm,inner sep=4pt},
+  blkA/.style={blk,fill=mvaccent!15},
+  blkO/.style={blk,draw=mvorange,fill=mvorange!12},
+  blkG/.style={blk,draw=mvgreen!70!black,fill=mvgreen!12},
+  arr/.style={-{Stealth[length=2.4mm]},thick,draw=mvgrey},
+}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% =====================================================================================================
+\begin{document}
+
+% ------------------------------------------ TITLE PAGE ----------------------------------------------
+\begin{titlepage}
+  \newgeometry{top=2.2cm,bottom=2.2cm,left=2.4cm,right=2.4cm}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[mvblue] (current page.north west) rectangle ([yshift=-0.9cm]current page.north east);
+    \fill[mvaccent] ([yshift=-0.9cm]current page.north west) rectangle ([yshift=-1.05cm]current page.north east);
+    \fill[mvblue] (current page.south west) rectangle ([yshift=0.6cm]current page.south east);
+  \end{tikzpicture}
+
+  \centering
+  \vspace*{1.2cm}
+  {\large\scshape\color{mvgrey} AI Engineering \textperiodcentered{} Project Report\par}
+  \vspace{0.3cm}
+  {\large Module: \textbf{Convolutional Neural Networks (CNN)}\par}
+
+  \vspace{1.6cm}
+  {\color{mvaccent}\rule{0.55\linewidth}{1.2pt}\par}
+  \vspace{0.5cm}
+  {\fontsize{34}{40}\selectfont\bfseries\color{mvblue} MosquitoVision AI\par}
+  \vspace{0.45cm}
+  {\Large Convolutional Neural Networks for Mosquito Identification,\\[2pt]
+   Detection and Reliability-Aware Surveillance\par}
+  \vspace{0.5cm}
+  {\color{mvaccent}\rule{0.55\linewidth}{1.2pt}\par}
+
+  \vspace{1.0cm}
+  \includegraphics[width=0.92\linewidth,trim=0 0 0 60,clip]{sample_gallery.png}\par
+  {\footnotesize\color{mvgrey} Sample photographs of the three target genera (Aedes, Anopheles, Culex) from the MosqVision-3K dataset.\par}
+
+  \vfill
+  \begin{tabular}{@{}rl@{}}
+    \textbf{Prepared by:}  & Aya Driouche, AI Engineering student \\[3pt]
+    \textbf{Supervised by:} & Pr.\ Karim El Moutaouakil \\[3pt]
+    \textbf{Module:}       & Convolutional Neural Networks (CNN) \\[3pt]
+    \textbf{Date:}         & November 2026 \\
+  \end{tabular}
+  \vspace{0.8cm}
+  \restoregeometry
+\end{titlepage}
+
+% ------------------------------------------ FRONT MATTER --------------------------------------------
+\pagenumbering{roman}
+
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+I would like to thank \textbf{Pr.\ Karim El Moutaouakil} for his teaching in the Convolutional Neural Networks
+module and for his guidance, which shaped the way this project was designed and evaluated. I also thank the
+Mosquito Alert community, the authors of the MosqVision-3K dataset and of the mosquito wing image repository, GBIF
+and NASA POWER for making their data openly available, without which this work would not have been possible.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Mosquitoes of the genera \emph{Aedes}, \emph{Anopheles} and \emph{Culex} transmit some of the most important
+vector-borne diseases in the world. Identifying them still depends largely on trained entomologists. This project,
+\textbf{MosquitoVision AI}, studies how convolutional neural networks (CNNs) can turn ordinary photographs of
+mosquitoes into structured and \emph{trustworthy} observations, and how these observations can later be linked to
+environmental data for surveillance.
+
+A first CNN (Baseline V1, \num{390147} parameters, four convolutional blocks with batch normalisation) was trained
+on the MosqVision-3K dataset and reached \textbf{98.15\%} test accuracy. Instead of stopping at this number, the
+project audited it. The audit found that the 3,000 images contain only \num{1081} unique files and about
+\textbf{645 independent photographs}, that the model can partly predict the genus from the \emph{background} alone
+(73.6\% accuracy from the image corners only), that its confidence flag never caught one of its errors, and that it
+classifies random noise as \emph{Anopheles} with 100\% confidence. On unique test images without a verified copy in
+the training set, accuracy is 95.9\%.
+
+To address these weaknesses, a \textbf{YOLOv8n} object detector was trained on the \num{10357}-image Mosquito Alert
+2023 dataset. On \num{1491} held-out images it reaches a recall of \textbf{0.974} at IoU $\geq 0.5$ and an mAP@50 of
+\textbf{0.985}; on mosquito-free images it produces almost no false alarms. A second-generation classifier based on
+\textbf{ConvNeXt-Tiny} with a \textbf{multi-scale feature-fusion} head, together with temperature scaling,
+risk--coverage analysis and Grad-CAM, has been implemented and tested and is ready to be trained. The models are
+served through a local web platform (Next.js + FastAPI) that includes an expert-verification portal.
+
+The main lesson of the project is that a high accuracy on a random split is not evidence of generalisation: data
+auditing, leakage-aware splits, shortcut tests and calibrated uncertainty are as important as the network
+architecture itself.
+
+\vspace{0.6em}
+\textbf{Keywords:} convolutional neural networks, mosquito identification, transfer learning, ConvNeXt, YOLOv8,
+data leakage, shortcut learning, calibration, Grad-CAM, surveillance.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+  \toprule
+  \textbf{Abbreviation} & \textbf{Meaning} \\ \midrule
+  CNN & Convolutional Neural Network \\
+  BN & Batch Normalisation \\
+  GAP & Global Average Pooling \\
+  ReLU / GELU & Rectified Linear Unit / Gaussian Error Linear Unit \\
+  YOLO & You Only Look Once (single-stage object detector) \\
+  IoU & Intersection over Union \\
+  mAP & mean Average Precision \\
+  ECE & Expected Calibration Error \\
+  NLL & Negative Log-Likelihood \\
+  OOD & Out-Of-Distribution \\
+  Grad-CAM & Gradient-weighted Class Activation Mapping \\
+  pHash & Perceptual hash \\
+  SAM 2 & Segment Anything Model 2 \\
+  GBIF & Global Biodiversity Information Facility \\
+  NASA POWER & NASA Prediction Of Worldwide Energy Resources \\
+  RF / XGBoost & Random Forest / eXtreme Gradient Boosting \\
+  API & Application Programming Interface \\
+  \bottomrule
+\end{tabularx}
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+% =====================================================================================================
+\chapter{Introduction}
+% =====================================================================================================
+
+\section{Context}
+Mosquitoes are responsible for transmitting diseases such as malaria (\emph{Anopheles}), dengue, Zika and
+chikungunya (\emph{Aedes}) and West Nile fever (\emph{Culex}). Knowing \emph{which} mosquitoes are present
+\emph{where} and \emph{when} is the basis of vector surveillance. Today this information mostly comes from field
+traps and from identification under a microscope by trained entomologists, which is slow and requires rare
+expertise. At the same time, citizen-science programmes such as Mosquito Alert collect thousands of smartphone
+photographs of mosquitoes every year.
+
+Convolutional neural networks are the standard tool for learning from images \cite{lecun1998,krizhevsky2012}. They
+are therefore a natural candidate to help with mosquito identification. However, applying a CNN to a small,
+specialised dataset raises questions that go beyond architecture design: Is the dataset clean? Does the test set
+really contain new mosquitoes? Does the network look at the insect or at the background? Does it know when it is
+wrong?
+
+\section{Problem statement}
+The project started from an existing three-class CNN (Aedes, Anopheles, Culex) with a reported test accuracy of
+98.15\%. The questions of this report are:
+\begin{enumerate}
+  \item Does this accuracy measure the ability to recognise \emph{new} mosquitoes, or something else?
+  \item What does the CNN actually rely on to make its decisions?
+  \item Can its confidence be trusted, and can it refuse an image that does not contain a mosquito?
+  \item How can a more reliable visual pipeline be built (detection, modern backbone, calibration, explanation)?
+\end{enumerate}
+
+\section{Objectives}
+\begin{itemize}
+  \item Design, train and compare CNN baselines for genus-level mosquito classification.
+  \item Audit the data and the evaluation protocol for duplication, leakage and shortcut learning.
+  \item Train a CNN-based object detector (YOLOv8) to locate mosquitoes in realistic photographs.
+  \item Prepare a stronger classifier (ConvNeXt-Tiny with multi-scale feature fusion) with calibrated uncertainty.
+  \item Integrate the models into a local platform with an expert-verification workflow.
+\end{itemize}
+
+\section{Contributions}
+\begin{enumerate}
+  \item A documented baseline CNN and three training experiments (with and without augmentation and batch normalisation).
+  \item A full, reproducible \textbf{audit} of the baseline that measures duplication, leakage, background shortcuts,
+        calibration, robustness and out-of-distribution behaviour.
+  \item A \textbf{geometric duplicate verification} method, after finding that perceptual hashing links
+        \emph{different} mosquitoes photographed on plain backgrounds.
+  \item A trained \textbf{YOLOv8n mosquito detector} with an external check on another dataset and on non-mosquito images.
+  \item A ready-to-run \textbf{ConvNeXt-Tiny + multi-scale fusion} experiment with three seeds and reliability analysis.
+  \item A local \textbf{web platform} (Next.js, FastAPI) and an automated test suite (68 tests passing).
+\end{enumerate}
+
+\section{Organisation of the report}
+Chapter~\ref{ch:background} recalls the CNN concepts used in the project. Chapter~\ref{ch:data} presents the
+datasets. Chapter~\ref{ch:arch} gives the overall system architecture. Chapter~\ref{ch:v1} describes the baseline CNN
+and its training, and Chapter~\ref{ch:audit} its critical audit. Chapter~\ref{ch:det} presents the YOLOv8 detector.
+Chapter~\ref{ch:v2} describes the ConvNeXt-based second generation and the reliability tools.
+Chapter~\ref{ch:env} summarises the segmentation and environmental components, and Chapter~\ref{ch:platform} the
+platform and software engineering. Chapter~\ref{ch:disc} discusses limitations and ethics, and
+Chapter~\ref{ch:concl} concludes.
+
+% =====================================================================================================
+\chapter{Theoretical Background}\label{ch:background}
+% =====================================================================================================
+This chapter summarises the CNN concepts that are used in the rest of the report.
+
+\section{The convolution operation}
+A convolutional layer slides small learnable filters (kernels) over the input. For an input feature map
+$X$ with $C_{in}$ channels and a kernel $W$ of size $k\times k$, output channel $c$ at position $(i,j)$ is
+\begin{equation}
+  Y_{c}(i,j) = b_c + \sum_{m=1}^{C_{in}} \sum_{u=0}^{k-1}\sum_{v=0}^{k-1} W_{c,m}(u,v)\, X_m(i+u,\, j+v).
+\end{equation}
+Two properties make convolution well suited to images: \textbf{local connectivity} (each output depends on a small
+neighbourhood) and \textbf{weight sharing} (the same filter is applied everywhere, which gives translation
+equivariance and far fewer parameters than a fully connected layer). With padding $p$ and stride $s$, the output size
+is $\lfloor (n + 2p - k)/s \rfloor + 1$. Stacking layers increases the \emph{receptive field}: early layers detect
+edges and textures, deeper layers detect parts such as legs, wings or scale patterns.
+
+\section{Non-linearity, pooling and normalisation}
+\begin{itemize}
+  \item \textbf{ReLU}, $f(x)=\max(0,x)$, introduces non-linearity cheaply and limits vanishing gradients. ConvNeXt uses
+        the smoother \textbf{GELU}.
+  \item \textbf{Max pooling} ($2\times2$, stride 2) halves the spatial resolution and keeps the strongest response,
+        adding some invariance to small shifts.
+  \item \textbf{Batch normalisation} \cite{ioffe2015} normalises each channel over the mini-batch,
+        $\hat{x} = (x-\mu_B)/\sqrt{\sigma_B^2+\epsilon}$, then rescales it, $y=\gamma\hat{x}+\beta$. It stabilises and
+        accelerates training. ConvNeXt uses \textbf{layer normalisation} instead.
+  \item \textbf{Global average pooling} (GAP) averages each feature map into a single number, which replaces large
+        fully connected layers and reduces overfitting.
+  \item \textbf{Dropout} \cite{srivastava2014} randomly sets activations to zero during training (here $p=0.5$),
+        which acts as a regulariser.
+\end{itemize}
+
+\section{Classification output and loss}
+The last layer produces one score (logit) $z_k$ per class. The softmax converts the logits to probabilities, and the
+network is trained by minimising the cross-entropy loss:
+\begin{equation}
+  p_k = \frac{e^{z_k/T}}{\sum_{j} e^{z_j/T}}, \qquad
+  \mathcal{L}_{CE} = -\sum_{k} y_k \log p_k ,
+\end{equation}
+where $T=1$ during training. \emph{Label smoothing} replaces the one-hot target $y$ by a slightly softened version
+(used with $\varepsilon=0.05$ in the V2 notebook) and \emph{class weights} compensate for imbalance. Optimisation uses
+Adam \cite{kingma2015} or AdamW \cite{loshchilov2019} (Adam with decoupled weight decay), with a learning-rate
+scheduler such as one-cycle \cite{smith2019}.
+
+\section{Data augmentation and transfer learning}
+\textbf{Data augmentation} creates modified copies of training images (flips, rotations, crops, colour changes) so
+that the network learns invariances instead of memorising pixels. \textbf{Transfer learning} starts from a network
+pre-trained on ImageNet and fine-tunes it on the target task. It is the standard approach when the labelled dataset
+is small, which is the case for mosquitoes.
+
+\section{From classic CNNs to ConvNeXt}
+LeNet \cite{lecun1998} introduced the convolution--pooling--classifier pattern. AlexNet \cite{krizhevsky2012} showed
+that deep CNNs trained on GPUs dominate image recognition. VGG \cite{simonyan2015} used deep stacks of $3\times3$
+convolutions, and ResNet \cite{he2016} added residual connections so that very deep networks can be trained.
+\textbf{ConvNeXt} \cite{liu2022} modernises the ResNet design with large $7\times7$ depth-wise convolutions, an
+inverted bottleneck, GELU, layer normalisation and four stages with 96, 192, 384 and 768 channels. ConvNeXt-Tiny has
+about 28 million parameters and is a strong, still affordable backbone for fine-grained recognition.
+
+\section{Object detection with YOLO}
+An object detector predicts \emph{where} objects are (bounding boxes) and \emph{what} they are. YOLO \cite{redmon2016}
+is a single-stage detector: a CNN backbone extracts features at several scales and a head predicts boxes, objectness
+and classes in one forward pass. YOLOv8 \cite{ultralytics2023} is an anchor-free version whose smallest variant,
+YOLOv8n, has about 3 million parameters. A predicted box is correct when its \textbf{Intersection over Union} with the
+ground-truth box exceeds a threshold:
+\begin{equation}
+  \mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|}.
+\end{equation}
+\textbf{mAP@50} is the area under the precision--recall curve at IoU $=0.5$, averaged over classes; \textbf{mAP@50:95}
+averages it over IoU thresholds from 0.50 to 0.95 and therefore also rewards tight boxes \cite{lin2014}.
+
+\section{Calibration and uncertainty}
+A model is \emph{calibrated} when its confidence matches its accuracy: among predictions made with 80\% confidence,
+about 80\% should be correct. Modern networks are often over-confident \cite{guo2017}. Calibration is measured by the
+\textbf{Expected Calibration Error}, which groups predictions into $M$ confidence bins $B_m$:
+\begin{equation}
+  \mathrm{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{n}\,\big|\mathrm{acc}(B_m) - \mathrm{conf}(B_m)\big|,
+\end{equation}
+and by the Brier score $\frac{1}{n}\sum_i\sum_k (p_{ik}-y_{ik})^2$. \textbf{Temperature scaling} learns one scalar
+$T$ on the validation set and divides the logits by it; it changes the confidence but never the predicted class.
+A \textbf{risk--coverage curve} shows the error rate when the model is allowed to answer only its most confident
+fraction of inputs and to send the rest to an expert.
+
+\section{Explainability with Grad-CAM}
+Grad-CAM \cite{selvaraju2017} highlights the image regions that drive a prediction. For class $c$ and the feature maps
+$A^k$ of the last convolutional layer, the weights and the heat map are
+\begin{equation}
+  \alpha_k^c = \frac{1}{Z}\sum_{i,j}\frac{\partial z_c}{\partial A^k_{ij}}, \qquad
+  L^c_{\text{Grad-CAM}} = \mathrm{ReLU}\Big(\sum_k \alpha_k^c A^k\Big).
+\end{equation}
+Grad-CAM is an aid for analysis, not a proof of biological reasoning, but it is very effective at revealing
+\textbf{shortcut learning} \cite{geirhos2020}, i.e.\ a network that solves the training task with a feature that is
+correlated with the label but irrelevant (here: the background paper).
+
+% =====================================================================================================
+\chapter{Datasets}\label{ch:data}
+% =====================================================================================================
+The project uses five data sources. The three image datasets are deliberately \textbf{not merged}: each has its own
+annotation type, domain and licence (Table~\ref{tab:datasets}).
+
+\begin{table}[H]
+\centering
+\caption{Data sources used by MosquitoVision AI.}
+\label{tab:datasets}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y Y l@{}}
+\toprule
+\textbf{Dataset} & \textbf{Content} & \textbf{Use in the project} & \textbf{Licence} \\ \midrule
+A. MosqVision-3K & 3,000 photos, 224$\times$224, 3 genera (Zenodo 14238701) & Baseline V1 classifier, audit & CC BY 4.0 \\
+B. Mosquito Alert 2023 & \num{10357} smartphone photos, one box each, 6 classes (Zenodo 15063886) & YOLOv8 detector, V2 classifier, external test & CC BY-NC-SA 4.0 \\
+C. Mosquito wing repository & Wing microscopy images, 741 wing masks (BioImage Archive S-BIAD1478) & Planned wing-morphology experiment & CC BY 4.0 \\
+D. GBIF & Georeferenced occurrence records of Culicidae & Environmental suitability & per record \\
+E. NASA POWER & Daily temperature, precipitation, humidity, wind, radiation & Climate features & open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Dataset A: MosqVision-3K}
+MosqVision-3K contains 3,000 RGB JPEG images of $224\times224$ pixels, 1,000 per genus (Figure~\ref{fig:sample}).
+It was assembled from several sources (Mosquito Alert, Mendeley Data, IEEE DataPort, Dryad), so cameras and
+backgrounds differ. The labels are at genus level only.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,trim=0 0 0 50,clip]{sample_gallery.png}
+  \caption[Sample images of Dataset A]{Random samples from Dataset A. Rows: Aedes, Anopheles, Culex. Note that
+  each genus tends to be photographed on a different kind of background, for example textured white paper for Culex.}
+  \label{fig:sample}
+\end{figure}
+
+The first inspection already showed a problem (Figure~\ref{fig:shrink}): \textbf{1,919 of the 3,000 files are exact
+copies}. Only 1,081 files are unique (Aedes 402, Anopheles 639, Culex 40), and one Culex image is repeated 41 times.
+After merging mirrored, rotated, shifted and zoomed copies with the geometric verification of
+Section~\ref{sec:verify}, about \textbf{645 independent photographs} remain, with only \textbf{20 for Culex}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\linewidth]{chart_dataset_a_shrink.png}
+  \caption[From 3,000 files to about 645 independent photos]{Dataset A after de-duplication: number of files,
+  unique files (md5) and independent photographs (verified copy groups), per genus.}
+  \label{fig:shrink}
+\end{figure}
+
+\section{Dataset B: AI Mosquito Alert Challenge 2023}
+This dataset contains \num{10357} citizen-science smartphone photographs. Each image has \textbf{one bounding box}
+and a class label. The archive was downloaded and checked in Google Colab: its checksum matches Zenodo, every image
+decodes, and the class counts match the official description (Table~\ref{tab:ma}). Of the boxes, \num{10354} are
+valid, 2 were clipped and 1 was invalid. The classes are strongly imbalanced (Figure~\ref{fig:macounts}); for the
+three-genus task, \emph{albopictus}, \emph{aegypti} and \emph{japonicus-koreicus} are mapped to \emph{Aedes}, and
+\emph{culiseta} is kept apart.
+
+\begin{table}[H]
+\centering
+\caption{Class distribution of the Mosquito Alert 2023 dataset (measured).}
+\label{tab:ma}
+\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{Source class} & \textbf{Images} & \textbf{Mapped genus} \\ \midrule
+albopictus & \num{4612} & Aedes \\
+culex & \num{4563} & Culex \\
+culiseta & 622 & (other mosquito) \\
+japonicus-koreicus & 429 & Aedes \\
+anopheles & 84 & Anopheles \\
+aegypti & 47 & Aedes \\ \midrule
+\textbf{Total} & \textbf{\num{10357}} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{class_counts.png}
+    \caption{Images per class.}
+    \label{fig:macounts}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{box_size_hist.png}
+    \caption{Size of the mosquito box relative to the image.}
+  \end{subfigure}
+  \caption[Mosquito Alert 2023 statistics]{Mosquito Alert 2023: class imbalance and box sizes. Mosquitoes usually
+  occupy a small part of the photograph, which motivates detection before classification.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{sample_grid_per_class.png}
+  \caption[Sample images of Dataset B]{Samples from Mosquito Alert 2023, one row per class. Unlike Dataset A, the
+  photos are taken in real homes: walls, hands, tissues, window screens.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{image_quality_diagnostics.png}
+  \caption[Image-quality indicators of Dataset B]{Descriptive image-quality indicators per class: brightness,
+  contrast and Laplacian variance (a sharpness proxy). They describe the data; they are not quality labels.}
+\end{figure}
+
+\section{Datasets C, D and E}
+The \textbf{wing repository} (Dataset C) contains microscope images of mosquito wings with specimen, sex, device and
+country metadata, and 741 wing segmentation masks. Because wing microscopy is a different visual domain from
+whole-body photographs, it is reserved for a separate experiment. \textbf{GBIF} (D) provides occurrence records
+(location and date) and \textbf{NASA POWER} (E) provides daily climate at a native resolution of
+$0.5^\circ\times0.625^\circ$, which is why the environmental grid uses $0.5^\circ$ cells.
+
+\section{Licences and ethics of the data}
+Dataset B is \textbf{non-commercial and share-alike}: any data or weights derived from it, including the detector
+of Chapter~\ref{ch:det}, inherit these terms and must credit the Mosquito Alert Community. These constraints are
+recorded in the project configuration so that they cannot be forgotten.
+
+% =====================================================================================================
+\chapter{System Architecture}\label{ch:arch}
+% =====================================================================================================
+MosquitoVision AI is organised as four ``engines'' (Figure~\ref{fig:system}). This report focuses on the
+\textbf{visual intelligence engine}, which is where the CNNs live; the other engines are summarised in
+Chapter~\ref{ch:env}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 0.5cm, every node/.style={font=\small}]
+  % Visual engine
+  \node[blkA, minimum width=2.3cm] (img) {Smartphone\\photo};
+  \node[blkA, right=of img, minimum width=2.3cm] (det) {YOLOv8n\\detector};
+  \node[blkA, right=of det, minimum width=2.3cm] (seg) {SAM 2 / U-Net\\segmentation};
+  \node[blkA, right=of seg, minimum width=2.6cm] (cls) {ConvNeXt-Tiny\\+ fusion\\(V1 CNN today)};
+  \node[blkA, below=0.6cm of cls, minimum width=2.6cm] (rel) {Calibration,\\risk--coverage,\\Grad-CAM};
+  \node[blk, left=of rel, minimum width=4.9cm] (obs) {Structured observation\\(genus, box, confidence, review flag)};
+  \begin{scope}[on background layer]
+    \node[draw=mvaccent, dashed, rounded corners, fit=(img)(det)(seg)(cls)(rel)(obs), inner sep=7pt,
+          label={[font=\small\bfseries, text=mvaccent]above:1. Visual intelligence (CNNs)}] (vis) {};
+  \end{scope}
+  \draw[arr] (img) -- (det); \draw[arr] (det) -- (seg); \draw[arr] (seg) -- (cls); \draw[arr] (cls) -- (rel);
+  \draw[arr] (rel) -- (obs);
+
+  % Expert
+  \node[blkO, left=of obs, minimum width=2.4cm] (exp) {Expert\\verification};
+  \draw[arr] (obs) -- (exp);
+
+  % Environmental + predictive
+  \node[blkG, below=1.6cm of img, minimum width=2.3cm] (gbif) {GBIF\\occurrences};
+  \node[blkG, right=of gbif, minimum width=2.3cm] (nasa) {NASA POWER\\climate};
+  \node[blkG, right=of nasa, minimum width=2.6cm] (feat) {Past-only\\climate features};
+  \node[blkG, right=of feat, minimum width=2.6cm] (rf) {RF / XGBoost\\suitability};
+  \begin{scope}[on background layer]
+    \node[draw=mvgreen!70!black, dashed, rounded corners, fit=(gbif)(nasa)(feat)(rf), inner sep=7pt,
+          label={[font=\small\bfseries, text=mvgreen!60!black]below:2--3. Environmental and predictive intelligence}] (env) {};
+  \end{scope}
+  \draw[arr] (gbif) -- (nasa); \draw[arr] (nasa) -- (feat); \draw[arr] (feat) -- (rf);
+
+  % Platform
+  \node[blk, below=1.55cm of env.south, minimum width=12.6cm, fill=mvblue!10] (plat)
+       {4. Geospatial decision support: Next.js dashboard + FastAPI service + SQLite (upload, predictions, map, experts)};
+  \draw[arr] (rf.south) -- (rf.south |- plat.north);
+  \draw[arr] (exp.south) to[out=-90,in=180] ([yshift=0.15cm]plat.west);
+\end{tikzpicture}
+\caption[Overall architecture of MosquitoVision AI]{Overall architecture. A photograph goes through detection,
+segmentation, classification and reliability analysis to become a structured observation, which an expert can
+validate. Environmental data feed a separate suitability model. Both are shown in the platform.}
+\label{fig:system}
+\end{figure}
+
+A key design principle is to keep four types of information \textbf{separate}: historical occurrence records, AI
+predictions from photos, expert-validated observations, and environmental estimates. An AI prediction is never stored
+as a confirmed mosquito observation.
+
+% =====================================================================================================
+\chapter{Baseline V1: A CNN Trained from Scratch}\label{ch:v1}
+% =====================================================================================================
+
+\section{Architecture}
+The baseline is a compact CNN trained from scratch on $128\times128$ RGB inputs. Each block is a $3\times3$
+convolution (padding 1), batch normalisation, ReLU and $2\times2$ max pooling. Four blocks with 32, 64, 128 and
+256 filters are followed by global average pooling, dropout ($p=0.5$) and a fully connected layer with three outputs
+(Figure~\ref{fig:v1arch}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+  \def\h{2.6}
+  \node[blk, minimum width=1.55cm, minimum height=\h cm] (in) {Input\\$128{\times}128{\times}3$};
+  \node[blkA, right=0.35cm of in, minimum width=1.75cm, minimum height=0.95*\h cm] (b1) {Conv 3$\times$3, 32\\BN, ReLU\\MaxPool\\$64{\times}64{\times}32$};
+  \node[blkA, right=0.35cm of b1, minimum width=1.75cm, minimum height=0.8*\h cm] (b2) {Conv 3$\times$3, 64\\BN, ReLU\\MaxPool\\$32{\times}32{\times}64$};
+  \node[blkA, right=0.35cm of b2, minimum width=1.75cm, minimum height=0.65*\h cm] (b3) {Conv 3$\times$3, 128\\BN, ReLU\\MaxPool\\$16{\times}16{\times}128$};
+  \node[blkA, right=0.35cm of b3, minimum width=1.75cm, minimum height=0.5*\h cm] (b4) {Conv, 256\\BN, ReLU\\MaxPool\\$8{\times}8{\times}256$};
+  \node[blkO, right=0.35cm of b4, minimum width=1.3cm] (gap) {GAP\\256};
+  \node[blkO, right=0.35cm of gap, minimum width=1.5cm] (fc) {Dropout 0.5\\FC $\to$ 3};
+  \node[blkG, right=0.35cm of fc, minimum width=1.35cm] (out) {Softmax\\Aedes\\Anopheles\\Culex};
+  \foreach \a/\b in {in/b1,b1/b2,b2/b3,b3/b4,b4/gap,gap/fc,fc/out} \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\caption[Architecture of the Baseline V1 CNN]{Architecture of Baseline V1 (\texttt{exp2\_improved}),
+\num{390147} trainable parameters. Spatial resolution is halved by each block while the number of channels doubles.}
+\label{fig:v1arch}
+\end{figure}
+
+The parameter count can be checked by hand. A $3\times3$ convolution from $C_{in}$ to $C_{out}$ channels has
+$9\,C_{in}C_{out}+C_{out}$ parameters and batch normalisation adds $2\,C_{out}$ trainable parameters:
+\begin{align*}
+  &\underbrace{(9\cdot3\cdot32+32)+64}_{960} + \underbrace{(9\cdot32\cdot64+64)+128}_{18\,624}
+   + \underbrace{(9\cdot64\cdot128+128)+256}_{74\,112} \\
+  &+ \underbrace{(9\cdot128\cdot256+256)+512}_{295\,680} + \underbrace{256\cdot3+3}_{771} = \num{390147}.
+\end{align*}
+Most parameters sit in the last block, while global average pooling keeps the classifier tiny (771 parameters)
+compared with flattening an $8\times8\times256$ tensor (\num{16384} inputs per output).
+
+\section{Training setup}
+The data were split 68\% / 14\% / 18\% into training (\num{2051} images), validation (409) and test (540) sets
+(Table~\ref{tab:split}). Exact duplicates were kept together in one partition. Images are resized to $128\times128$ and
+normalised. Training uses a learning rate of $10^{-3}$ and the cross-entropy loss, and the checkpoint with
+the lowest validation loss is kept.
+
+\begin{table}[H]
+\centering
+\caption{Original train / validation / test split of Dataset A.}
+\label{tab:split}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Split} & \textbf{Aedes} & \textbf{Anopheles} & \textbf{Culex} & \textbf{Total} & \textbf{Share} \\ \midrule
+Train & 715 & 685 & 651 & \num{2051} & 68.4\% \\
+Validation & 132 & 155 & 122 & 409 & 13.6\% \\
+Test & 153 & 160 & 227 & 540 & 18.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Data augmentation applies random geometric changes (flips, rotations, small shifts) and brightness/contrast
+changes (Figure~\ref{fig:aug}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{augmentation_examples.png}
+  \caption[Data augmentation examples]{Data augmentation: each original image (left) and four random augmented
+  versions used during training.}
+  \label{fig:aug}
+\end{figure}
+
+\section{Experiments}
+Three configurations were compared (Table~\ref{tab:exps}). \texttt{exp0} is a three-block CNN without augmentation
+(an ablation), \texttt{exp1} adds augmentation, and \texttt{exp2} adds batch normalisation, a fourth convolutional
+block, weight decay ($10^{-4}$) and a learning-rate scheduler.
+
+\begin{table}[H]
+\centering
+\caption{Training experiments on Dataset A (from \texttt{experiment\_log.csv}).}
+\label{tab:exps}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y r r r r r@{}}
+\toprule
+\textbf{Run} & \textbf{Change} & \textbf{Params} & \textbf{Epochs} & \textbf{Best ep.} & \textbf{Val.\ loss} & \textbf{Val.\ acc.} \\ \midrule
+exp0 & 3 blocks, no augmentation & \num{93635} & 30 & 30 & 0.064 & 0.985 \\
+exp1 & + augmentation & \num{93635} & 30 & 24 & 0.163 & 0.927 \\
+\textbf{exp2} & + BN, 4th block, weight decay, scheduler & \num{390147} & 25 & 18 & \textbf{0.039} & \textbf{0.990} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{training_history_exp0_no_augmentation.png}\\[2pt]
+  \includegraphics[width=\linewidth]{training_history_exp1_baseline.png}\\[2pt]
+  \includegraphics[width=\linewidth]{training_history_exp2_improved.png}
+  \caption[Training curves of the three experiments]{Loss and accuracy curves of \texttt{exp0} (top), \texttt{exp1}
+  (middle) and \texttt{exp2} (bottom). The dashed line marks the epoch selected on validation loss.}
+  \label{fig:curves}
+\end{figure}
+
+\paragraph{Observations.} Without augmentation (\texttt{exp0}) the validation accuracy is already 98.5\%, which is
+suspicious for a three-block network trained from scratch on about two thousand images: a first hint that the
+validation set resembles the training set very closely. In \texttt{exp2}, the validation loss oscillates strongly
+during the first epochs (Figure~\ref{fig:curves}, bottom). This is typical of batch normalisation with small batches
+and a high learning rate: the running statistics used at evaluation time lag behind the weights. The scheduler
+stabilises training after epoch 18. \texttt{exp2} was selected as \textbf{Baseline V1} and frozen.
+
+\section{Results on the original test set}
+On the 540 test images, Baseline V1 reaches \textbf{98.15\% accuracy}: 10 errors, all of them Anopheles images
+predicted as Aedes (Figure~\ref{fig:cm}, Table~\ref{tab:clsrep}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{confusion_matrix.png}
+  \caption[Confusion matrix of Baseline V1]{Confusion matrix of Baseline V1 on the original test set (counts and
+  row-normalised recall).}
+  \label{fig:cm}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Classification report of Baseline V1 on the original test split (540 rows).}
+\label{tab:clsrep}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Support} \\ \midrule
+Aedes & 0.939 & 1.000 & 0.968 & 153 \\
+Anopheles & 1.000 & 0.938 & 0.968 & 160 \\
+Culex & 1.000 & 1.000 & 1.000 & 227 \\ \midrule
+Macro average & 0.980 & 0.979 & 0.979 & 540 \\
+Accuracy & \multicolumn{3}{r}{\textbf{0.981}} & 540 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{incorrect_predictions_gallery.png}
+  \caption[Misclassified test images]{The misclassified test images: true Anopheles predicted as Aedes, with the
+  model's confidence.}
+\end{figure}
+
+The training notebook also chose a confidence threshold of 0.40 on the validation set, below which a prediction is
+reported as ``uncertain, expert verification recommended'' (Figure~\ref{fig:thr}). On the test set, \emph{no}
+prediction fell below this threshold (coverage 100\%).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{confidence_threshold_validation.png}
+  \caption[Choice of the confidence threshold]{Accuracy and coverage as a function of the confidence threshold on
+  the validation set.}
+  \label{fig:thr}
+\end{figure}
+
+\begin{keybox}[At this point]
+By the usual standard of a course project, the work could stop here: a small CNN with 98\% test accuracy and a
+clean confusion matrix. The next chapter shows why this number should not be trusted as it is.
+\end{keybox}
+
+% =====================================================================================================
+\chapter{Critical Audit of the Baseline}\label{ch:audit}
+% =====================================================================================================
+The audit was run with \code{notebooks/00\_v1\_baseline\_audit.ipynb} on the original Zenodo archive, without
+retraining or modifying the model. The first check confirmed that the packaged inference code reproduces the reported
+98.15\% exactly, so all differences below come from \emph{how the data are counted}, not from a bug.
+
+\section{Duplication and leakage}
+\subsection{Exact and near duplicates}
+The original split put byte-identical copies in the same partition, so there is no exact-copy leakage. But the
+dataset also contains the \emph{same photograph} mirrored or rotated by $90^\circ$. These were placed in training and
+in validation/test (Figure~\ref{fig:dup}). A test image whose mirror image was seen during training does not test
+generalisation.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{near_duplicate_pairs.png}
+  \caption[Closest validation/test vs.\ training pairs]{Closest validation/test images (top) and their nearest
+  training image (bottom). Most are the same photograph, mirrored or rotated.}
+  \label{fig:dup}
+\end{figure}
+
+\subsection{Geometric verification of copies}\label{sec:verify}
+A perceptual hash (pHash) computed on the eight dihedral transforms of an image (rotations and mirrors) was used first
+to link copies. On Dataset B, this method failed badly (Section~\ref{sec:phashfail}): a hash of a small mosquito on a
+plain wall mainly describes the wall, so \emph{different} mosquitoes were linked. A stricter method was therefore
+written (\code{datasets/verify.py}): a candidate pair is accepted only if one image can be \textbf{aligned onto the
+other} (mirror, rotation, shift or zoom) and the \textbf{fine detail then matches}. On Dataset A it found 483 copy
+pairs among the 1,081 unique files, \textbf{none across two labels}, confirmed 416 of the 462 pHash pairs and found 67
+shifted or zoomed copies that pHash missed (Figure~\ref{fig:verified}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.42\textheight]{verified_gallery_top.png}
+  \caption[Verified copy pairs in Dataset A]{Examples of verified copy pairs: the same photo after a mirror,
+  rotation, shift or zoom.}
+  \label{fig:verified}
+\end{figure}
+
+With verified copies, the 163 unique test images split into 90 that have a copy in the training set (accuracy 0.967)
+and \textbf{73 that do not (accuracy 0.959)}: Anopheles 46/49, Aedes 21/21 and Culex 3/3. Copies therefore inflated
+the score less than first feared. However, only \textbf{3 Culex test images} are truly new, which is far too few to
+measure anything about Culex.
+
+\section{Accuracy counted honestly}
+Table~\ref{tab:honest} and Figure~\ref{fig:protocols} show the same frozen model evaluated under different counting
+rules. 95\% confidence intervals use the Wilson score interval \cite{wilson1927}.
+
+\begin{table}[H]
+\centering
+\caption{Accuracy of the same model under different evaluation protocols.}
+\label{tab:honest}
+\small
+\begin{tabularx}{\linewidth}{@{}Y r l@{}}
+\toprule
+\textbf{Test set} & \textbf{n} & \textbf{Accuracy (95\% CI)} \\ \midrule
+Original rows, duplicates included & 540 & 0.9815 \\
+Unique images (md5) & 163 & 0.963 (0.922--0.983) \\
+\quad Aedes / Anopheles / Culex & 61 / 93 / 9 & 1.000 / 0.935 / 1.000 \\
+Unique images with a verified copy in train & 90 & 0.967 \\
+Unique images \textbf{without} a verified copy in train & 73 & \textbf{0.959} \\
+Balanced accuracy, unique images (bootstrap CI) & 163 & 0.979 (0.960--0.993) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{chart_v1_accuracy_protocols.png}
+  \caption[V1 accuracy under different evaluation protocols]{The same frozen model, five ways of measuring it. The
+  orange bar is not a real test: the network only sees background corners, yet it is far above chance.}
+  \label{fig:protocols}
+\end{figure}
+
+\section{Shortcut learning: the background}
+Figure~\ref{fig:sample} suggests that each genus comes with its own background. Three tests measured how much the label
+can be predicted \emph{without looking at the mosquito} (Table~\ref{tab:bg}).
+
+\begin{table}[H]
+\centering
+\caption{Background shortcut tests (chance level: 0.333).}
+\label{tab:bg}
+\small
+\begin{tabularx}{\linewidth}{@{}Y l@{}}
+\toprule
+\textbf{Test} & \textbf{Result} \\ \midrule
+Logistic regression on the 20-pixel image \textbf{border only} (colour, texture, brightness) & balanced accuracy \textbf{0.883}; all 9 Culex correct \\
+V1 CNN fed only the \textbf{four 56-pixel corners} (mostly background) & accuracy \textbf{0.736} (Aedes 0.393, Anopheles 0.957, Culex 0.778) \\
+V1 on single corner crops of Culex images & predicted Culex with 0.979--0.999 confidence \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Grad-CAM confirms the problem visually (Figure~\ref{fig:gradcam}). For Aedes, the heat map is centred on the insect.
+For Culex, it covers the \textbf{textured paper around the mosquito} and avoids the insect itself: the network has
+learned that ``textured white paper means Culex''. The most likely cause is that each genus came from different
+source collections, photographed on different surfaces.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{gradcam_examples.png}
+  \caption[Grad-CAM of Baseline V1]{Grad-CAM of Baseline V1. Red regions drive the prediction. For the Culex images
+  (columns 2, 3, 7, 8), the evidence comes from the background paper, not from the mosquito.}
+  \label{fig:gradcam}
+\end{figure}
+
+\begin{warnbox}[Shortcut learning]
+A CNN optimises whatever signal separates the classes best in the training data. If the background is correlated with
+the label, the background \emph{is} a valid solution for the loss function, and accuracy on a test set from the
+same sources will not reveal it. Only targeted tests (border-only, corners-only, Grad-CAM, external data) can.
+\end{warnbox}
+
+\section{Reliability and out-of-distribution inputs}
+On unique test images, the model is reasonably calibrated in-domain (Table~\ref{tab:rel}, Figure~\ref{fig:rel}), and
+temperature scaling with $T=0.59$ lowers the ECE from 0.031 to 0.021. But the ``uncertain'' flag (confidence below
+0.40) caught \textbf{0 of the 6 errors}, on clean images and under every perturbation.
+
+\begin{table}[H]
+\centering
+\caption{Calibration of Baseline V1 on unique test images.}
+\label{tab:rel}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Setting} & \textbf{ECE} & \textbf{Brier} & \textbf{NLL} \\ \midrule
+Deployed model ($T = 1$) & 0.031 & 0.051 & 0.085 \\
+Temperature-scaled ($T = 0.59$, fitted on validation) & 0.021 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{reliability_unique_test.png}
+  \caption[Reliability diagrams of Baseline V1]{Reliability diagrams on unique test images, before and after
+  temperature scaling. Numbers are the count of images per bin; most predictions sit in the top bin.}
+  \label{fig:rel}
+\end{figure}
+
+The most worrying result concerns inputs that contain \textbf{no mosquito at all} (Figure~\ref{fig:ood}).
+A softmax classifier must always choose one of its three classes, and here it does so with high confidence:
+uniform noise is classified as \textbf{Anopheles with probability 1.00}, a black image as Anopheles (0.55), a white
+image as Aedes (0.65). Temperature scaling cannot fix this \cite{guo2017}; it requires a detector or an
+out-of-distribution check before classification.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{ood_probes.png}
+  \caption[Out-of-distribution probes]{Out-of-distribution probes: synthetic images and background-only corner
+  crops, with the class and confidence returned by Baseline V1.}
+  \label{fig:ood}
+\end{figure}
+
+\section{Robustness to image degradations}
+Figure~\ref{fig:robust} shows the accuracy of V1 on the 163 unique test images after common degradations. Mild blur and
+JPEG compression are harmless, but \textbf{lighting changes} cost 18--21 points. This is consistent with a model that
+relies on background colour and brightness.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{chart_v1_robustness.png}
+  \caption[Robustness of Baseline V1]{Accuracy of Baseline V1 on unique test images under perturbations. The
+  uncertainty flag caught none of the resulting errors.}
+  \label{fig:robust}
+\end{figure}
+
+\section{Conclusions of the audit}
+\begin{keybox}[What the audit changed]
+\begin{enumerate}[leftmargin=*]
+  \item V1 is kept \textbf{frozen} as the reference that every new model must beat on \emph{new} images.
+  \item New experiments on Dataset A use the \textbf{verified grouped split}, which keeps every copy family in one
+        partition. It leaves only 3 Culex groups for testing, so Dataset A alone cannot give a credible Culex result.
+  \item \textbf{Mosquito Alert 2023 becomes the external test set}, after checking it shares no photograph with Dataset A.
+  \item Every new model is tested for \textbf{background shortcuts} (border-only, corners-only, Grad-CAM).
+  \item The pipeline needs a ``\textbf{no mosquito / not analysable}'' outcome: a detector in front of the classifier.
+\end{enumerate}
+\end{keybox}
+
+% =====================================================================================================
+\chapter{Mosquito Detection with YOLOv8}\label{ch:det}
+% =====================================================================================================
+
+\section{Motivation}
+The audit showed that a classifier alone cannot refuse an image without a mosquito, and that whole-image classification
+lets the background leak into the decision. A detector addresses both problems: it says \emph{whether} and \emph{where}
+there is a mosquito, and its box can be used to crop the insect before classification.
+
+\section{Training setup}
+The detector was trained in Google Colab on a Tesla T4 GPU with Ultralytics 8.4.210 (Table~\ref{tab:yolocfg}). The
+model is a single-class ``mosquito'' detector initialised from COCO-pre-trained YOLOv8n weights (transfer learning).
+The complete run (audit, training and evaluation) took \num{6487} seconds. Every image was checked, and a checkpoint
+was saved to Google Drive after each epoch so that the run could resume after a disconnection.
+
+\begin{table}[H]
+\centering
+\caption{YOLOv8n training configuration.}
+\label{tab:yolocfg}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\ \midrule
+Model & YOLOv8n (COCO pre-trained) \\
+Input size & $640\times640$ \\
+Epochs / early-stopping patience & 30 / 8 \\
+Batch size & automatic (fits GPU memory) \\
+Seed & 42 \\
+Checkpoint used for evaluation & \texttt{best.pt} (best validation fitness) \\
+Hardware & NVIDIA Tesla T4 (Google Colab) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results on the held-out test set}
+The test set contains \num{1491} images with one annotated box each. A prediction counts as correct when its
+confidence is at least 0.25 and its IoU with the annotated box is at least 0.5.
+
+\begin{table}[H]
+\centering
+\caption{YOLOv8n detection results on the held-out test set (\num{1491} images).}
+\label{tab:yolo}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} \\ \midrule
+Precision & 0.964 \\
+Recall & 0.968 \\
+mAP@50 & \textbf{0.985} \\
+mAP@50:95 & 0.752 \\
+Recall at IoU $\geq 0.5$, conf.\ $\geq 0.25$ & \textbf{1452/1491 = 0.974} (95\% CI 0.964--0.981) \\
+Extra predicted boxes & 68 (several are real, unlabelled mosquitoes) \\
+Trivial baseline (always predict the median training box) & IoU $\geq 0.5$ on only 0.086 of images \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The high mAP@50 together with the lower mAP@50:95 means that the detector almost always finds the mosquito, but its
+box does not always fit the legs and antennae tightly, which is expected for thin, elongated insects. The trivial
+baseline shows that the task is not easy: a fixed box is right in fewer than 9\% of images.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{BoxPR_curve.png}
+    \caption{Precision--recall curve.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{BoxF1_curve.png}
+    \caption{F1 score vs.\ confidence threshold.}
+  \end{subfigure}
+  \caption[Detection curves of YOLOv8n]{Detection curves of YOLOv8n on the held-out test set.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Detector recall per source class (IoU $\geq 0.5$, 95\% Wilson CI).}
+\label{tab:yoloclass}
+\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{Class} & \textbf{Found / total} & \textbf{95\% CI} \\ \midrule
+albopictus & 655/673 & 0.958--0.983 \\
+culex & 633/651 & 0.957--0.982 \\
+culiseta & 87/87 & 0.958--1.000 \\
+japonicus-koreicus & 59/62 & 0.867--0.983 \\
+anopheles & 11/11 & 0.741--1.000 \\
+aegypti & 7/7 & 0.646--1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Recall is high for every class, but the confidence intervals for \emph{anopheles} and \emph{aegypti} are wide because
+there are only 11 and 7 test images: these results must be read with caution.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{held_out_error_gallery.png}
+  \caption[Detection errors on the held-out set]{Detection ``errors'' at IoU 0.5 (green: annotation, red:
+  prediction). Several are not real errors: in the first and last-but-one images the detector finds additional
+  mosquitoes that were not annotated, because the dataset labels only one box per image.}
+  \label{fig:deterr}
+\end{figure}
+
+\section{External check: other dataset and images without mosquitoes}
+Mosquito Alert has no images without mosquitoes, so false alarms cannot be measured on it. The detector was therefore
+also run on the \num{1081} unique images of Dataset A (never used to train it) and on 300 images with no mosquito:
+200 background corner patches, 50 plain colours and 50 random-noise images (Table~\ref{tab:ext}).
+
+\begin{table}[H]
+\centering
+\caption{External check of the detector (Dataset A has no boxes: ``found'' means at least one box).}
+\label{tab:ext}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Confidence threshold} & \textbf{0.25} & \textbf{0.40} & \textbf{0.50} & \textbf{0.60} \\ \midrule
+Mosquito photos with a box (of \num{1081}) & \num{1078} & \num{1067} & \num{1056} & \num{1026} \\
+\quad Culex (of 40) & 40 & 40 & 40 & 39 \\
+False alarms, background patches (of 200) & 10 & 3 & 1 & 0 \\
+False alarms, plain colours (of 50) & 0 & 0 & 0 & 0 \\
+False alarms, random noise (of 50) & 1 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At a threshold of 0.40, the detector finds a mosquito in 98.7\% of Dataset A photographs, although they come from a
+different source, and raises only 3 false alarms out of 300 mosquito-free images. Where the V1 classifier called
+random noise ``Anopheles, 100\%'', the detector simply returns \emph{no mosquito}. The detector is integrated into the
+platform as an optional first stage.
+
+\section{A flaw found in the data split}\label{sec:phashfail}
+The review of the Colab run found a problem in how the Mosquito Alert split was built. Near-duplicates were linked
+when their perceptual hashes differed by at most 4 bits. On photos of a small mosquito on a plain wall, the hash
+mostly describes the wall (Figure~\ref{fig:phashfail}):
+\begin{itemize}
+  \item \textbf{Cross-label links (\num{16922}) outnumbered same-label links (\num{13178})}; a real copy cannot carry
+        two different species labels.
+  \item Groups of 704 and 356 ``identical'' images appeared.
+  \item As a consequence, \textbf{\num{1485} images were wrongly excluded} and the validation set contained
+        \textbf{no Culex image}, so \texttt{best.pt} was selected without Culex validation.
+\end{itemize}
+The detector results above remain valid as a first baseline, because over-grouping cannot create leakage, but the
+detector will be retrained on the corrected split built with geometric verification. This episode also led to a new
+unit test with plain-background images, a case that the original synthetic tests did not cover.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\linewidth]{near_duplicate_gallery_top.png}
+  \caption[Failure of perceptual hashing on Mosquito Alert]{Pairs that perceptual hashing called identical
+  (distance 0). They are clearly different mosquitoes, sometimes of different species, on similar plain backgrounds.}
+  \label{fig:phashfail}
+\end{figure}
+
+% =====================================================================================================
+\chapter{Classifier V2: ConvNeXt-Tiny and Multi-Scale Feature Fusion}\label{ch:v2}
+% =====================================================================================================
+
+\section{Design}
+The second-generation classifier replaces the small CNN trained from scratch by \textbf{ConvNeXt-Tiny} pre-trained on
+ImageNet. Two variants are compared (Figure~\ref{fig:fusion}):
+\begin{itemize}
+  \item \textbf{E1 -- ConvNeXt-Tiny}: the output of the last stage (768 channels) is pooled, normalised and classified.
+  \item \textbf{E4 -- ConvNeXt-Tiny + multi-scale fusion}: the outputs of \emph{all four stages} (96, 192, 384 and
+        768 channels) are each pooled, layer-normalised and projected to 192 dimensions with a linear layer and GELU.
+        The four vectors are concatenated (768 dimensions) and classified.
+\end{itemize}
+The hypothesis behind E4 is that mosquito identification depends both on coarse structure (body shape) and on fine
+detail (scale patterns, leg bands, wing spots), which are better preserved in the early, high-resolution stages. This
+is a hypothesis to test, not an established improvement.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+  \node[blk, minimum width=1.6cm, minimum height=2.2cm] (in) {Image\\$224{\times}224$};
+  \node[blkA, right=0.45cm of in, minimum width=1.6cm, minimum height=2.0cm] (s1) {Stage 1\\96 ch\\$56{\times}56$};
+  \node[blkA, right=0.45cm of s1, minimum width=1.6cm, minimum height=1.7cm] (s2) {Stage 2\\192 ch\\$28{\times}28$};
+  \node[blkA, right=0.45cm of s2, minimum width=1.6cm, minimum height=1.4cm] (s3) {Stage 3\\384 ch\\$14{\times}14$};
+  \node[blkA, right=0.45cm of s3, minimum width=1.6cm, minimum height=1.1cm] (s4) {Stage 4\\768 ch\\$7{\times}7$};
+  \foreach \a/\b in {in/s1,s1/s2,s2/s3,s3/s4} \draw[arr] (\a) -- (\b);
+
+  \foreach \s in {1,2,3,4} {
+    \node[blkO, below=0.9cm of s\s, minimum width=1.6cm, minimum height=0.9cm] (p\s) {GAP + LN\\Linear $\to$192\\GELU};
+    \draw[arr] (s\s) -- (p\s);
+  }
+  \node[blkO, below=0.7cm of $(p2)!0.5!(p3)$, minimum width=5.2cm] (cat) {Concatenate $4\times192 = 768$};
+  \foreach \s in {1,2,3,4} \draw[arr] (p\s.south) -- (p\s.south |- cat.north);
+  \node[blkG, right=0.9cm of cat, minimum width=2.6cm] (head) {Dropout 0.2\\Linear $\to$ 3 genera};
+  \draw[arr] (cat) -- (head);
+
+  \node[blkG, right=0.6cm of s4, minimum width=2.2cm] (e1) {E1 head:\\GAP, LN,\\Linear $\to$ 3};
+  \draw[arr, dashed] (s4) -- (e1);
+\end{tikzpicture}
+\caption[ConvNeXt-Tiny with multi-scale feature fusion]{ConvNeXt-Tiny backbone with the two heads compared in the
+experiments: the standard head on the last stage (E1, dashed) and the multi-scale fusion head over all four stages (E4).}
+\label{fig:fusion}
+\end{figure}
+
+\section{Training protocol}
+The protocol corrects every weakness found by the audit (Table~\ref{tab:v2cfg}):
+\begin{itemize}
+  \item \textbf{Verified grouped split} (70/15/15) built with geometric copy verification, stratified by class.
+  \item \textbf{Training on Mosquito Alert}, the larger and more realistic dataset, and testing on its held-out part
+        \emph{and} on Dataset A as an external, cross-dataset test; plus one run trained on Dataset A for comparison.
+  \item \textbf{Three seeds} per variant, so that the difference between E1 and E4 can be compared with the
+        seed-to-seed variation instead of a single lucky run.
+  \item \textbf{Strong augmentation}: random resized crop (scale 0.6--1.0), horizontal and vertical flips, rotation up
+        to $30^\circ$ and colour jitter, which also weakens background cues.
+  \item Model selection on \textbf{validation macro-F1}, which treats rare classes fairly.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Training configuration of the V2 experiments (notebook 02).}
+\label{tab:v2cfg}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\ \midrule
+Backbone & ConvNeXt-Tiny, ImageNet-1K weights \\
+Input size & $224\times224$ \\
+Optimiser & AdamW, weight decay 0.05 \\
+Learning rates & backbone $5\times10^{-5}$, head $5\times10^{-4}$ (discriminative) \\
+Scheduler & One-cycle \\
+Loss & Cross-entropy with class weights and label smoothing 0.05 \\
+Epochs / batch size & 12 / 64, mixed precision \\
+Seeds & 0, 1, 2 for each of E1 and E4 \\
+Runs & 3 $\times$ E1 + 3 $\times$ E4 on Mosquito Alert, 1 $\times$ E1 on Dataset A \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Using a smaller learning rate for the pre-trained backbone than for the new head is a standard fine-tuning practice:
+the backbone already contains useful features and should only be adapted gently, while the randomly initialised head
+must learn quickly.
+
+\section{Reliability components}
+The notebook also produces, for the selected model:
+\begin{itemize}
+  \item temperature scaling fitted on validation, with ECE, Brier score and NLL before and after;
+  \item a \textbf{risk--coverage} curve and the error rate when 80\%, 90\% or 100\% of images are answered;
+  \item ``unknown'' inputs: \emph{culiseta} images (a mosquito outside the three target genera) and non-mosquito images;
+  \item the background tests of Chapter~\ref{ch:audit}, repeated for comparison with V1;
+  \item Grad-CAM on the last ConvNeXt stage.
+\end{itemize}
+
+\section{Status}
+The notebook is complete and passed an end-to-end smoke test, including a simulated Colab disconnection followed by
+an automatic resume from the last checkpoint. It has \textbf{not yet been trained on the real data}, so no V2 accuracy
+is reported here. This is deliberate: the project only reports numbers that were actually measured.
+
+% =====================================================================================================
+\chapter{Segmentation and Environmental Intelligence}\label{ch:env}
+% =====================================================================================================
+
+\section{Specimen segmentation}
+Segmentation separates the mosquito pixels from the background, which directly targets the shortcut found in the
+audit: a model that only sees the insect cannot use the paper. No pixel-level masks exist for Dataset B, so the plan is:
+\begin{enumerate}
+  \item select a balanced set of 300 photos (done);
+  \item generate draft masks with \textbf{SAM 2} \cite{ravi2024}, prompted with the detector's box (notebook ready);
+  \item correct the drafts by hand in the platform's \emph{Masks} page (implemented; at least 150 masks targeted);
+  \item train a \textbf{U-Net} \cite{ronneberger2015} on the corrected masks and evaluate it with IoU and Dice;
+  \item re-test classifiers with \emph{swapped backgrounds} to measure their dependence on the background.
+\end{enumerate}
+
+\section{Environmental suitability}
+The environmental engine estimates \textbf{relative environmental suitability}, not presence or disease risk.
+GBIF records are aggregated into $0.5^\circ$ grid cells and months. Climate features from NASA POWER are computed only
+from the days \emph{before} each record (no information from the future). Because GBIF has presence records only,
+the model compares cells where a genus was recorded with ``target-group background'' cells where \emph{another}
+mosquito was recorded, so that both share the same observer bias \cite{phillips2009}. Random Forest \cite{breiman2001}
+and XGBoost \cite{chen2016} are evaluated with \textbf{spatial-block} and \textbf{later-year} hold-outs
+\cite{roberts2017}, with the Boyce index \cite{hirzel2006}, and against month-only and location-only baselines.
+The pipeline is implemented and tested on synthetic data with a planted climate signal, and a plumbing test on real
+data for Tunisia worked end to end; the full-region run is the next step.
+
+% =====================================================================================================
+\chapter{Platform and Software Engineering}\label{ch:platform}
+% =====================================================================================================
+
+\section{Web platform}
+The models are served by a local web application with a \textbf{Next.js / React / TypeScript / Tailwind CSS}
+frontend and a separate \textbf{FastAPI} Python service backed by SQLite (Figure~\ref{fig:webarch}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \node[blkA, minimum width=3.6cm, minimum height=3.0cm] (fe) {\textbf{Next.js frontend}\\[2pt]
+     Predictions (upload)\\Map (suitability)\\Environment\\Masks (correction)\\Expert portal\\About};
+  \node[blk, right=1.6cm of fe, minimum width=3.6cm, minimum height=3.0cm] (api) {\textbf{FastAPI service}\\[2pt]
+     Upload validation\\V1 CNN inference\\YOLOv8n boxes (optional)\\Mask storage\\Token-checked review};
+  \node[blkG, right=1.6cm of api, minimum width=2.8cm, minimum height=3.0cm] (db) {\textbf{Storage}\\[2pt]
+     SQLite records\\Uploaded images\\Frozen weights};
+  \draw[arr, <->] (fe) -- node[above, font=\footnotesize]{HTTP / JSON} (api);
+  \draw[arr, <->] (api) -- (db);
+\end{tikzpicture}
+\caption[Architecture of the web platform]{Architecture of the local web platform.}
+\label{fig:webarch}
+\end{figure}
+
+Important design decisions:
+\begin{itemize}
+  \item Uploads accept JPEG, PNG or WebP up to 5 MB; coordinates are stored only with explicit consent and rounded
+        to two decimals.
+  \item \textbf{AI predictions and expert decisions are stored separately}; each expert decision is append-only.
+  \item The expert portal requires a per-expert bearer token configured by the project owner; no expert account or
+        result is pre-created or invented.
+  \item Pages for which no audited data exist yet show an explicit empty state rather than placeholder numbers.
+\end{itemize}
+
+\section{Repository organisation and reproducibility}
+\begin{itemize}
+  \item A Python package \code{core/mosquitovision} with modules for datasets, detection, classification,
+        segmentation, uncertainty, environmental data and prediction.
+  \item A single \code{config.yaml} holding every setting, dataset fact and licence, with heuristics marked as such.
+  \item Five Google Colab notebooks (00--04), each generated from a Python build script, saving checkpoints to
+        Google Drive and ending with a results archive.
+  \item An automated test suite: \textbf{68 tests passed, 1 skipped}, including golden tests that freeze the
+        behaviour of Baseline V1, a test that reproduces the reported 98.15\%, calibration, de-duplication, split,
+        environmental-pipeline and API tests. The frontend passes type-checking, linting and the production build.
+\end{itemize}
+
+\begin{lstlisting}[caption={Loading the frozen baseline and classifying a photograph (simplified).},label=lst:use]
+from mosquitovision import MosquitoClassifier
+
+clf = MosquitoClassifier()                 # loads the frozen exp2_improved weights once
+result = clf.predict("my_mosquito.jpg")    # path, bytes, PIL image or numpy array
+print(result["label"], f"{result['confidence']:.1%}", "| certain:", result["certain"])
+print(result["probabilities"])             # one probability per genus
+\end{lstlisting}
+
+% =====================================================================================================
+\chapter{Discussion, Limitations and Ethics}\label{ch:disc}
+% =====================================================================================================
+
+\section{What the project teaches about CNNs}
+\begin{enumerate}
+  \item \textbf{Architecture is not the bottleneck; data are.} Adding batch normalisation and a fourth block improved
+        validation loss, but the largest effects on the \emph{meaning} of the results came from de-duplication and from
+        how the split was built.
+  \item \textbf{Random splits overestimate generalisation} when a dataset contains mirrored, rotated or zoomed copies.
+        Splits must be grouped by photograph, and ideally by specimen or source.
+  \item \textbf{CNNs take shortcuts.} When the background correlates with the label, the network uses it. Grad-CAM,
+        background-only tests and external datasets are needed to detect this.
+  \item \textbf{Softmax confidence is not knowledge.} A classifier always answers; it must be preceded by a detector or
+        an out-of-distribution check, and its confidence must be calibrated and evaluated with risk--coverage.
+  \item \textbf{Tools need validation too.} Perceptual hashing, a common de-duplication tool, failed on plain-background
+        photos and silently removed \num{1485} images. Checking intermediate outputs by eye matters.
+\end{enumerate}
+
+\section{Limitations}
+\begin{itemize}
+  \item Dataset A has only about 20 independent Culex photographs; any Culex result on it is very uncertain.
+  \item Mosquito Alert has no specimen identifier, so different photos of the same mosquito may still be shared
+        between training and test.
+  \item The detector was selected without Culex validation images, and false alarms were measured only on a small
+        set of synthetic and background images.
+  \item The V2 classifier, the U-Net and the full environmental run have not been executed yet.
+  \item Genus-level identification from a photograph says nothing about infection or disease.
+\end{itemize}
+
+\section{Ethical and responsible use}
+The system does not diagnose disease, detect infection, establish mosquito presence or predict outbreaks. A
+photo-based prediction is a \emph{suggestion} that requires expert confirmation. Users' locations are optional,
+consent-based and coarsened. Dataset licences, in particular the non-commercial terms of Mosquito Alert, are respected
+and recorded. The platform is local-only; public deployment would require authentication, secure storage and a privacy
+review.
+
+% =====================================================================================================
+\chapter{Conclusion and Future Work}\label{ch:concl}
+% =====================================================================================================
+This project applied convolutional neural networks to mosquito identification and, more importantly, examined what
+their results really mean. A small CNN trained from scratch reached 98.15\% accuracy, but a systematic audit showed that
+the dataset contains about 645 independent photographs out of 3,000 files, that the network partly recognises the
+background rather than the mosquito, that its uncertainty flag does not catch its errors, and that it confidently
+classifies noise. Measured honestly on unique test images without a copy in training, its accuracy is 95.9\%, a good
+in-domain result that still says little about new photographs from other sources.
+
+These findings directly shaped the next steps. A YOLOv8n detector trained on \num{10357} citizen-science photographs
+finds mosquitoes with a recall of 0.974 and mAP@50 of 0.985, generalises to another dataset, and correctly refuses
+images without mosquitoes. A ConvNeXt-Tiny classifier with a multi-scale feature-fusion head, a leakage-free split,
+three seeds, calibration and Grad-CAM is implemented and ready to be trained. All components are integrated in a tested
+local platform with an expert-verification workflow.
+
+\paragraph{Future work.}
+\begin{enumerate}
+  \item Train notebook 02 in Colab and compare ConvNeXt-Tiny with and without multi-scale fusion against Baseline V1,
+        in-domain and cross-dataset.
+  \item Retrain the detector on the corrected Mosquito Alert split (restoring \num{1485} images and Culex validation).
+  \item Generate SAM 2 drafts, correct at least 150 masks, train a U-Net and measure background dependence with swapped
+        backgrounds.
+  \item Run the wing-morphology experiment on Dataset C.
+  \item Run the environmental suitability pipeline on the full study region and connect validated observations to the map.
+  \item Recruit entomologists to validate predictions through the expert portal.
+\end{enumerate}
+
+% =====================================================================================================
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+\small
+
+\bibitem{lecun1998} Y.~LeCun, L.~Bottou, Y.~Bengio and P.~Haffner, ``Gradient-based learning applied to document
+recognition,'' \emph{Proceedings of the IEEE}, vol.~86, no.~11, pp.~2278--2324, 1998.
+
+\bibitem{krizhevsky2012} A.~Krizhevsky, I.~Sutskever and G.~E.~Hinton, ``ImageNet classification with deep
+convolutional neural networks,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2012.
+
+\bibitem{simonyan2015} K.~Simonyan and A.~Zisserman, ``Very deep convolutional networks for large-scale image
+recognition,'' in \emph{International Conference on Learning Representations (ICLR)}, 2015.
+
+\bibitem{he2016} K.~He, X.~Zhang, S.~Ren and J.~Sun, ``Deep residual learning for image recognition,'' in
+\emph{IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2016.
+
+\bibitem{ioffe2015} S.~Ioffe and C.~Szegedy, ``Batch normalization: Accelerating deep network training by reducing
+internal covariate shift,'' in \emph{International Conference on Machine Learning (ICML)}, 2015.
+
+\bibitem{srivastava2014} N.~Srivastava, G.~Hinton, A.~Krizhevsky, I.~Sutskever and R.~Salakhutdinov, ``Dropout: A
+simple way to prevent neural networks from overfitting,'' \emph{Journal of Machine Learning Research}, vol.~15,
+pp.~1929--1958, 2014.
+
+\bibitem{kingma2015} D.~P.~Kingma and J.~Ba, ``Adam: A method for stochastic optimization,'' in \emph{ICLR}, 2015.
+
+\bibitem{loshchilov2019} I.~Loshchilov and F.~Hutter, ``Decoupled weight decay regularization,'' in \emph{ICLR}, 2019.
+
+\bibitem{smith2019} L.~N.~Smith and N.~Topin, ``Super-convergence: Very fast training of neural networks using large
+learning rates,'' in \emph{Proc.\ SPIE Artificial Intelligence and Machine Learning for Multi-Domain Operations
+Applications}, 2019.
+
+\bibitem{liu2022} Z.~Liu, H.~Mao, C.-Y.~Wu, C.~Feichtenhofer, T.~Darrell and S.~Xie, ``A ConvNet for the 2020s,'' in
+\emph{CVPR}, 2022.
+
+\bibitem{redmon2016} J.~Redmon, S.~Divvala, R.~Girshick and A.~Farhadi, ``You only look once: Unified, real-time
+object detection,'' in \emph{CVPR}, 2016.
+
+\bibitem{ultralytics2023} G.~Jocher, A.~Chaurasia and J.~Qiu, \emph{Ultralytics YOLOv8}, software, 2023.
+\url{https://github.com/ultralytics/ultralytics}
+
+\bibitem{lin2014} T.-Y.~Lin \emph{et al.}, ``Microsoft COCO: Common objects in context,'' in \emph{European Conference
+on Computer Vision (ECCV)}, 2014.
+
+\bibitem{ronneberger2015} O.~Ronneberger, P.~Fischer and T.~Brox, ``U-Net: Convolutional networks for biomedical image
+segmentation,'' in \emph{MICCAI}, 2015.
+
+\bibitem{ravi2024} N.~Ravi \emph{et al.}, ``SAM 2: Segment anything in images and videos,'' arXiv:2408.00714, 2024.
+
+\bibitem{selvaraju2017} R.~R.~Selvaraju, M.~Cogswell, A.~Das, R.~Vedantam, D.~Parikh and D.~Batra, ``Grad-CAM: Visual
+explanations from deep networks via gradient-based localization,'' in \emph{IEEE International Conference on Computer
+Vision (ICCV)}, 2017.
+
+\bibitem{guo2017} C.~Guo, G.~Pleiss, Y.~Sun and K.~Q.~Weinberger, ``On calibration of modern neural networks,'' in
+\emph{ICML}, 2017.
+
+\bibitem{geirhos2020} R.~Geirhos \emph{et al.}, ``Shortcut learning in deep neural networks,'' \emph{Nature Machine
+Intelligence}, vol.~2, pp.~665--673, 2020.
+
+\bibitem{wilson1927} E.~B.~Wilson, ``Probable inference, the law of succession, and statistical inference,''
+\emph{Journal of the American Statistical Association}, vol.~22, pp.~209--212, 1927.
+
+\bibitem{breiman2001} L.~Breiman, ``Random forests,'' \emph{Machine Learning}, vol.~45, pp.~5--32, 2001.
+
+\bibitem{chen2016} T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{ACM SIGKDD}, 2016.
+
+\bibitem{phillips2009} S.~J.~Phillips \emph{et al.}, ``Sample selection bias and presence-only distribution models:
+implications for background and pseudo-absence data,'' \emph{Ecological Applications}, vol.~19, no.~1, 2009.
+
+\bibitem{hirzel2006} A.~H.~Hirzel, G.~Le~Lay, V.~Helfer, C.~Randin and A.~Guisan, ``Evaluating the ability of habitat
+suitability models to predict species presences,'' \emph{Ecological Modelling}, vol.~199, 2006.
+
+\bibitem{roberts2017} D.~R.~Roberts \emph{et al.}, ``Cross-validation strategies for data with temporal, spatial,
+hierarchical, or phylogenetic structure,'' \emph{Ecography}, vol.~40, 2017.
+
+\bibitem{mosqvision3k} MosqVision-3K mosquito image dataset, Zenodo, DOI 10.5281/zenodo.14238701.
+
+\bibitem{mosquitoalert2023} Mosquito Alert Community, \emph{AI Mosquito Alert Challenge Dataset 2023}, Zenodo,
+DOI 10.5281/zenodo.15063886, licence CC BY-NC-SA 4.0.
+
+\bibitem{wings2025} Comprehensive mosquito wing image repository, \emph{Scientific Data}, 2025,
+DOI 10.1038/s41597-025-05043-3; data: BioImage Archive S-BIAD1478.
+
+\bibitem{gbif} GBIF: The Global Biodiversity Information Facility. \url{https://www.gbif.org}
+
+\bibitem{nasapower} NASA Prediction Of Worldwide Energy Resources (POWER). \url{https://power.larc.nasa.gov}
+
+\end{thebibliography}
+
+% =====================================================================================================
+\appendix
+\chapter{Additional Figures}
+% =====================================================================================================
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{class_distribution_raw.png}
+  \caption[Class distribution of Dataset A]{Class distribution of the raw Dataset A files (before de-duplication).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{size_brightness_by_class.png}
+  \caption[Size and brightness by class in Dataset A]{Image size and brightness statistics per class in Dataset A.
+  Systematic brightness differences between classes are another hint of source-specific backgrounds.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{yolo_confusion_matrix_normalized.png}
+  \caption[Normalised confusion matrix of the detector]{Normalised confusion matrix of the single-class YOLOv8n
+  detector (mosquito vs.\ background) on the held-out test set.}
+\end{figure}
+
+\chapter{How to Reproduce the Results}
+\begin{enumerate}
+  \item Install Python 3.10+ and run \code{pip install -r requirements.txt} then \code{pip install -e .}.
+  \item Run the test suite with \code{python -m pytest -q}.
+  \item Open the notebooks in Google Colab (File $\to$ Upload notebook), select a T4 GPU and choose \emph{Run all}:
+        \code{00} (V1 audit), \code{01} (Mosquito Alert audit and detector), \code{02} (ConvNeXt V2),
+        \code{03} (environmental suitability), \code{04} (SAM 2 mask proposals).
+  \item Start the API with \code{python -m uvicorn app.backend.main:app} and the dashboard with \code{npm run dev}
+        in \code{frontend/}, then open \url{http://localhost:3000}.
+  \item The figures of this report are copied from \code{reports/}; the three summary charts are regenerated by
+        \code{python report/make\_charts.py}.
+\end{enumerate}
+
+\end{document}

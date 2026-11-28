@@ -16,15 +16,29 @@ For each proposed outline, compare the overlay with the original photo at a zoom
 - **Mark uncertainty:** if the image does not show a boundary well enough to decide, flag the image for review rather than guessing.
 - **One instance at a time:** follow the project annotation rule for the target specimen; never silently add unlabelled mosquitoes as if they were annotated.
 
-## Planned session steps
+## Step by step (tools now exist)
 
-1. Wait until the Dataset B audit exports the selected images, boxes, and SAM 2 proposals. Keep the source image, proposal, dataset/license, and split/group ID together.
-2. Open the correction task in the selected annotation tool (CVAT or Label Studio will be chosen after the audit confirms the export format). Keep the original image visible beside the editable mask.
-3. Use the brush to add missed specimen pixels and the eraser to remove included background. Work from large body regions toward thin structures; zoom in for legs/antennae and zoom out to check the full specimen.
-4. Save the corrected mask and reviewer status. Reopen it once against the original image to catch holes, extra background, and accidental edits.
-5. Mark each task `accepted`, `needs_second_review`, or `unusable`; do not force a label when the source image is ambiguous.
-6. Double-review 10–15% of the gold set after a second annotator is actually available. Report inter-annotator agreement only after both annotations exist.
-7. Freeze a versioned gold-set manifest before training or evaluation. Keep related specimens and near-duplicates in one split.
+1. **Make the drafts.** Run `notebooks/04_sam2_mask_proposals.ipynb` in Colab (T4 GPU, Run all). It fetches only the
+   300 selected photos (`data/splits/mask_annotation_selection_v1.csv`) from the Zenodo zip and asks SAM 2 for a draft
+   mask per photo. Unzip `mask_proposals_v1.zip` into `data/processed/segmentation/mask_proposals_v1/`
+   (git-ignored: the photos are CC BY-NC-SA data).
+2. **Start the API with a token you choose** (any long random text; never share it):
+   ```powershell
+   $env:MV_ANNOTATOR_TOKEN = "choose-a-long-random-secret"
+   python -m uvicorn app.backend.main:app --port 8000
+   ```
+   In a second window: `cd frontend; npm run dev`, then open http://localhost:3000/masks and paste the same token.
+3. **Correct, photo by photo.** Pink = what SAM 2 thinks is mosquito. Brush (B) adds, eraser (E) removes,
+   `[` `]` change the brush size, M hides the mask, Ctrl+Z undoes. Fix body and wings at "Fit", then zoom in (+) for
+   legs and antennae, then zoom out to check. Photos marked ⚑ are doubtful drafts: look at them carefully.
+4. **Save** with one of: *mask is right* (accepted), *needs a second look*, or *photo unusable*. The page goes to
+   the next photo. Each save records the time spent and how many pixels you added and removed compared with the
+   draft (this measures how good SAM 2 was).
+5. You can stop any time: the photos are ordered so that any first part of the list is balanced. Aim for at least
+   150 accepted.
+6. **Hand over.** Click *Download finished masks* on the page (`mask_gold_set.zip`); notebook 05 (U-Net) will use it.
+
+The rules shown on the page (what counts as mosquito) must stay the same for every photo.
 
 ## Progress tracking
 
@@ -32,6 +46,6 @@ The future annotation manifest must contain at least: `image_id`, `source_datase
 
 For progress, count only manifest rows marked `accepted` after a saved mask has been reopened and visually reviewed. Report completed/selected, remaining, needs-review, and unusable counts. Never fill these values with estimates.
 
-## Current blocker
+## Status
 
-Dataset B has not been downloaded and audited in Colab, so there is no verified selection manifest or mask-proposal export to open. The next step is to finish the Dataset B audit and then select the annotation tool/export format. Do not start by editing Dataset C wing masks: those are a different task/domain and are not whole-mosquito masks.
+Drafts, selection and the correction page are built and tested (`tests/test_mask_annotation.py`, notebook 04 smoke run on 4 real photos). No mask has been corrected yet.
