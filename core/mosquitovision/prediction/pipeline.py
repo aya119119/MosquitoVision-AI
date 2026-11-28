@@ -27,6 +27,7 @@ import requests
 from ..environmental import climate, filters, gbif
 from ..utils.config import load_config, repo_path
 from . import suitability as S
+from .reliability import verdict
 
 log = logging.getLogger(__name__)
 
@@ -281,7 +282,14 @@ def write_report(path: Path, info: Dict[str, Any], gate: pd.DataFrame, metrics: 
                  comparison: pd.DataFrame, importance: pd.DataFrame, chosen: Dict[str, str],
                  sensitivity: Dict[str, float]) -> None:
     """All numbers come from the tables of this run; nothing is typed by hand."""
+    verdicts = []
+    for genus in chosen:
+        rows = comparison[comparison.genus == genus].to_dict("records") if len(comparison) else []
+        v = verdict(rows, sensitivity.get(genus))
+        verdicts.append({"genus": genus, "verdict": v["label"], "why": " ".join(v["reasons"])})
     parts = ["# Environmental suitability, first version",
+             "## How far can each map be trusted?",
+             "See prediction/reliability.py for the rule.", markdown_table(pd.DataFrame(verdicts)),
              "## What was used", markdown_table(pd.DataFrame({"item": list(info), "value": [str(v) for v in info.values()]})),
              "## Is there enough data per genus?", markdown_table(gate),
              "## Chosen model per genus",

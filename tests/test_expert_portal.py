@@ -197,6 +197,8 @@ def test_suitability_is_404_until_results_exist_then_served(client, tmp_path, mo
     path = tmp_path / "suitability.json"
     monkeypatch.setenv("MV_SUITABILITY_PATH", str(path))
     assert client.get("/api/suitability").status_code == 404
-    path.write_text(json.dumps({"schema": 1, "genera": {}}), encoding="utf-8")
+    genus = {"validation": [{"beats_both_baselines": False}], "background_sensitivity_rank_correlation": -0.7}
+    path.write_text(json.dumps({"schema": 1, "genera": {"Culex": genus}}), encoding="utf-8")
     answer = client.get("/api/suitability")
     assert answer.status_code == 200 and answer.json()["schema"] == 1
+    assert answer.json()["genera"]["Culex"]["reliability"]["level"] == "not_reliable"

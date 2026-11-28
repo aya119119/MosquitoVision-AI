@@ -9,13 +9,13 @@ Last updated: **2026-11-28**. Verified state only. Nothing below claims a result
 | 0 Foundation | ✅ | Frozen V1 reproduces 98.15% (with duplicates); regression tests | - |
 | 1 Dataset audits | 🟡 | Dataset A: verified duplicates (645 independent photos, Culex 20; `V1_BASELINE_AUDIT.md` 2b). Dataset B: audited in Colab (10,357 images, licence, boxes); its pHash split found invalid (`REVIEW_FINDINGS.md`) | Dataset C (wings) manifest; GBIF DOI download for publication |
 | 2 Detection | 🟡 Baseline trained | YOLOv8n, test recall@IoU0.5 0.974 (1,452/1,491); external check on Dataset A and non-mosquito images; in the app | Retrain on the corrected split (restores 1,485 wrongly excluded images, gives Culex validation) |
-| 3 Segmentation | 🟡 Ready to run | 300-photo balanced selection; notebook 04 (photos fetched from the Zenodo zip without the 10 GB download, SAM 2 drafts, flags) smoke-tested on 4 real photos; Masks page + API (save, progress, export), 7 API tests | **Run notebook 04**, correct ≥150 masks, then notebook 05 (U-Net, not built yet) |
-| 4 ConvNeXt + fusion | 🟡 Ready to run | Notebook 02 (verified split, ConvNeXt-Tiny ×3 seeds, fusion ×3, Dataset A run, cross-dataset tests) passed a CPU smoke test incl. disconnect/resume | **Run notebook 02 in Colab**; wing experiment; attribute heads need real labels |
+| 3 Segmentation | 🟡 Drafts being made | 300-photo balanced selection; notebook 04 smoke-tested on 4 real photos; Masks page + API (save, progress, export), 7 API tests; editor checked in a browser | Finish notebook 04, correct ≥150 masks, then notebook 05 (U-Net, not built yet) |
+| 4 ConvNeXt + fusion | 🟡 Running | Notebook 02 (verified split, ConvNeXt-Tiny ×3 seeds, fusion ×3, Dataset A run, cross-dataset tests); runs on Kaggle or Colab | Return `classifier_results.zip` for review; wing experiment; attribute heads need real labels |
 | 5 Reliability | 🟡 | Temperature scaling, risk–coverage, unknown-input tests, review threshold, Grad-CAM are inside notebook 02 | Results come with notebook 02 |
-| 6 Environmental data | 🟡 Ready to run | `environmental/climate.py` (NASA POWER, past-only windows), GBIF client and filters; real-data test run on Tunisia worked | **Run notebook 03** (full region) |
-| 7 Suitability | 🟡 Ready to run | `prediction/` RF + XGBoost, target-group and random background, spatial-block and later-year validation, month-only and location-only baselines, grouped importance, model-spread maps; 7 tests | Results come with notebook 03 |
-| 8 Platform | 🟡 | Upload + V1 + detector boxes, expert portal, suitability map page (desktop and phone checked in a browser) | Climate charts on the Environment page; validated observations on the map once experts exist; deployment only with your approval |
-| 9 Research evaluation | ⬜ | - | After notebooks 02 and 03: ablations, write-up, literature review |
+| 6 Environmental data | ✅ First version | Notebook 03: 65,016 GBIF records, 47,181 after filters, 1,926 cells, 12 climate downloads failed | GBIF DOI download before publication; climate charts |
+| 7 Suitability | 🟡 Run and reviewed | `reports/environmental_evaluation/suitability_v1/` (`REPORT.md`, `REVIEW.md`). Aedes passes both checks; Anopheles and Culex are **not reliable** | Improve background design; confidence intervals; mark extrapolated cells |
+| 8 Platform | 🟡 | Upload + V1 + detector boxes, expert portal, suitability map with a reliability verdict per genus, mask correction page (both checked in a browser) | Climate charts on the Environment page; validated observations on the map once experts exist; deployment only with your approval |
+| 9 Research evaluation | ⬜ | Environmental baselines and sensitivity done | After notebook 02: ablations, write-up, literature review |
 
 ## Checks run on 2026-11-28
 
@@ -28,6 +28,15 @@ Last updated: **2026-11-28**. Verified state only. Nothing below claims a result
 | Full suite | 68 passed, 1 skipped |
 | Frontend typecheck, lint, build | Pass; suitability page checked at 1280 px and 390 px, no horizontal scroll, no browser errors |
 | Notebook 02 smoke test | First attempt crashed in PyTorch on this laptop (out of memory, about 600 MB free); with batch 2 it passed a simulated disconnect, resumed at epoch 2 and produced the results zip. Colab uses batch 64 on a 16 GB GPU |
+
+## Dashboard checks, second round (2026-11-28)
+
+| Check | Result |
+|---|---|
+| Reliability verdict, API and pipeline tests | 29 passed (`test_reliability`, `test_expert_portal`, `test_environment_pipeline`) |
+| Full Python suite after these changes | 85 passed, 1 skipped |
+| Frontend typecheck and lint | Pass |
+| Browser (Edge, headless), real suitability results and 4 real SAM drafts | 32 of 32 checks: verdicts shown; brush, eraser, undo, zoomed painting and saved PNG pixels verified; export; wrong token; 390 px and 1280 px without sideways scroll or browser errors. Touch input was not tested |
 
 ## Known limits to keep in mind
 - Suitability is relative to where people record mosquitoes; it is not presence, abundance or risk.

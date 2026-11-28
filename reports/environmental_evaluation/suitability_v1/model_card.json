@@ -1,0 +1,118 @@
+{
+  "name": "suitability_v1",
+  "task": "relative environmental suitability per genus, 0.5 degree cell and month",
+  "features": [
+    "T2M_mean7",
+    "T2M_MAX_mean7",
+    "T2M_MIN_mean7",
+    "PRECTOTCORR_sum7",
+    "RH2M_mean7",
+    "WS2M_mean7",
+    "ALLSKY_SFC_SW_DWN_mean7",
+    "T2M_mean14",
+    "T2M_MAX_mean14",
+    "T2M_MIN_mean14",
+    "PRECTOTCORR_sum14",
+    "RH2M_mean14",
+    "WS2M_mean14",
+    "ALLSKY_SFC_SW_DWN_mean14",
+    "T2M_mean30",
+    "T2M_MAX_mean30",
+    "T2M_MIN_mean30",
+    "PRECTOTCORR_sum30",
+    "RH2M_mean30",
+    "WS2M_mean30",
+    "ALLSKY_SFC_SW_DWN_mean30",
+    "T2M_mean90",
+    "T2M_MAX_mean90",
+    "T2M_MIN_mean90",
+    "PRECTOTCORR_sum90",
+    "RH2M_mean90",
+    "WS2M_mean90",
+    "ALLSKY_SFC_SW_DWN_mean90",
+    "T2M_change",
+    "RH2M_change",
+    "season_sin",
+    "season_cos"
+  ],
+  "chosen_model": {
+    "Aedes": "random_forest",
+    "Anopheles": "random_forest",
+    "Culex": "random_forest"
+  },
+  "settings": {
+    "first_year": 2000,
+    "last_year": 2025,
+    "windows_days": [
+      7,
+      14,
+      30,
+      90
+    ],
+    "min_window_coverage": 0.8,
+    "map_years": [
+      2016,
+      2025
+    ],
+    "primary_feature_set": "climate_season",
+    "spatial_folds": 5,
+    "temporal_test_share": 0.25,
+    "max_failed_climate_share": 0.02,
+    "bbox": [
+      -18.0,
+      19.0,
+      21.0,
+      52.0
+    ],
+    "countries_geojson_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson",
+    "land_geojson_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_land.geojson",
+    "natural_earth_codes": {
+      "MA": "MAR",
+      "DZ": "DZA",
+      "TN": "TUN",
+      "ES": "ESP",
+      "PT": "PRT",
+      "FR": "FRA",
+      "IT": "ITA"
+    },
+    "seed": 42,
+    "block_deg": 2.0
+  },
+  "filter_steps": {
+    "areal_status_datasets": 3840,
+    "missing_or_zero_coords": 0,
+    "coordinate_uncertainty": 205,
+    "year_min": 0,
+    "duplicates": 13790,
+    "missing_month_flag": 0
+  },
+  "info": {
+    "generated_utc": "2026-11-28T11:35:21Z",
+    "gbif_records_returned": 65016,
+    "records_after_quality_filters": 47181,
+    "cell_month_units": 8937,
+    "cells_with_records": 775,
+    "study_cells": 1926,
+    "climate_cells_failed": 12,
+    "record_years": "2000-2025",
+    "map_years": "2016-2025",
+    "countries": "MA, DZ, TN, ES, PT, FR, IT",
+    "grid": "0.5 degrees",
+    "background": "target group (all Culicidae)"
+  },
+  "not_modelled": {},
+  "limitations": [
+    "A score is relative environmental suitability: how much the weather of a place and month resembles the weather of recorded occurrences compared with the background. It is not the probability that mosquitoes are present.",
+    "GBIF holds presence records only. A cell without records was not sampled or not reported; it is not an absence.",
+    "Records are concentrated where people look (cities, some countries, recent years, targeted species).",
+    "Climate has a resolution of about 50 km (solar radiation about 100 km): water bodies, cities and other local breeding conditions are invisible to the model.",
+    "Genus-level models mix species with different ecologies.",
+    "Maps average past years. They are not a weather-based forecast of the coming days."
+  ],
+  "libraries": {
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.0.5"
+  }
+}

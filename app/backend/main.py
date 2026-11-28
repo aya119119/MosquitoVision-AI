@@ -214,13 +214,16 @@ def suitability_path() -> Path:
 
 
 @app.get("/api/suitability")
-def suitability() -> FileResponse:
-    """Monthly relative-suitability maps per genus, exactly as written by the pipeline (404 until it has run)."""
+def suitability() -> Dict[str, Any]:
+    """Monthly relative-suitability maps per genus as written by the pipeline, plus a reliability verdict per genus
+    (404 until the pipeline has run)."""
+    from mosquitovision.prediction.reliability import annotate
+
     path = suitability_path()
     if not path.is_file():
         raise HTTPException(status_code=404, detail="No suitability results yet. Run notebook 03 and unzip its "
                                                     "results into reports/environmental_evaluation/suitability_v1/.")
-    return FileResponse(path, media_type="application/json")
+    return annotate(json.loads(path.read_text(encoding="utf-8")))
 
 
 @app.get("/api/summary")

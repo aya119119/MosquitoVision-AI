@@ -1,0 +1,123 @@
+# MosquitoVision AI - single source of configuration. No magic numbers in code: read them from here.
+# Every value marked "heuristic" is a starting point to revisit with data, not a scientific constant.
+
+project:
+  name: MosquitoVision AI
+  seed: 42
+  taxa: [Aedes, Anopheles, Culex]
+  genus_colours: {Aedes: "#E67E22", Anopheles: "#2E8B57", Culex: "#7D3C98", uncertain: "#7F8C8D"}
+
+paths:
+  raw: data/raw
+  processed: data/processed
+  splits: data/splits
+  reports: reports
+  v1_weights: models/vision/v1_baseline
+
+# ---------------------------------------------------------------------------------------------------------
+# Dataset registry. Facts verified on the original sources on 2026-11-27 (see docs/DATASETS.md for evidence).
+# commercial_use: what the licence allows for a product trained on this data.
+# ---------------------------------------------------------------------------------------------------------
+datasets:
+  existing_3000:
+    name: MosqVision-3K
+    doi: 10.5281/zenodo.14238701
+    licence: CC-BY-4.0            # Zenodo; the same zip is labelled Apache-2.0 on Kaggle. Upstream: CC BY 4.0 / CC0 / "CC by Mosquito Alert"
+    commercial_use: allowed_with_attribution_provenance_unclear
+    domain: whole_body_lab_and_phone_photos
+    annotations: [genus_folder_label]
+    files: 3000
+    unique_md5: 1081              # measured
+    raw_dir: data/raw/existing_3000
+  mosquito_alert_2023:
+    name: AI Mosquito Alert Challenge Dataset 2023
+    doi: 10.5281/zenodo.15063886   # NOTE: zenodo 10522893 (in an earlier draft) is an unrelated record
+    licence: CC-BY-NC-SA-4.0       # license.txt inside the archive; Zenodo metadata field says CC-BY-NC-4.0
+    commercial_use: not_allowed
+    domain: citizen_science_smartphone_photos
+    annotations: [one_bbox_per_image, class_label]
+    images: 10357
+    class_counts: {albopictus: 4612, culex: 4563, culiseta: 622, japonicus-koreicus: 429, anopheles: 84, aegypti: 47}
+    raw_dir: data/raw/mosquito_alert_2023
+  wing_repository:
+    name: Comprehensive Mosquito Wing Image Repository
+    paper_doi: 10.1038/s41597-025-05043-3
+    data_doi: 10.6019/S-BIAD1478   # EMBL-EBI BioImage Archive
+    licence: CC-BY-4.0
+    commercial_use: allowed_with_attribution
+    domain: slide_mounted_wings_microscope_and_macro
+    annotations: [hierarchical_taxon, sex, device, country, wing_masks_subset_741]
+    raw_dir: data/raw/mosquito_wing_repository
+
+# Label harmonisation for whole-body identification. Species labels map UP to genus; never the other way.
+taxonomy:
+  mosquito_alert_2023_to_genus:
+    albopictus: Aedes
+    aegypti: Aedes
+    japonicus-koreicus: Aedes
+    culex: Culex
+    anopheles: Anopheles
+    culiseta: null                 # not a target genus: kept out of the 3-genus task (usable as "other mosquito")
+
+audit:
+  near_duplicate_max_hamming: 4    # heuristic: dihedral pHash distance that links two images as the same photo
+  split_fractions: {train: 0.70, val: 0.15, test: 0.15}
+
+vision_v1:
+  frozen: true
+  golden_tolerance: 1.0e-3
+  reported_test_accuracy_with_duplicates: 0.9815   # reproduced exactly by the package (see V1 audit)
+
+# ---------------------------------------------------------------------------------------------------------
+# Environmental intelligence (Phase 6-7). GBIF facts verified on 2026-11-27.
+# ---------------------------------------------------------------------------------------------------------
+gbif:
+  api: https://api.gbif.org
+  # GBIF moved its default taxonomy to Catalogue of Life XR; pin the checklist so counts are reproducible.
+  checklist_key_col_xr: 7ddf754f-d193-4cc9-b351-99906754a03b
+  checklist_key_backbone: d7dddbf4-2cf0-4f39-9b2a-bb099caae36c
+  filters: {hasCoordinate: true, hasGeospatialIssue: false, occurrenceStatus: PRESENT, year_min: 1981}
+  max_coordinate_uncertainty_m: 10000          # heuristic
+  # ECDC VectorDistributionStatus = expert status per administrative region placed at polygon centroids, eventDate
+  # = publication date. NOT point observations: excluded from point training, usable as areal validation.
+  areal_status_datasets:
+    - 43411a7a-1503-4391-9791-e33801752053     # VectorDistributionStatus_2026
+    - b2390da7-9704-4215-b038-3727df6e7fee     # VectorDistributionStatus_2025
+  study_region:
+    focus_country: MA
+    training_countries: [MA, DZ, TN, ES, PT, FR, IT]   # regional fallback; decided by the Phase 1 gate
+  gate:                                         # heuristic thresholds per genus in the training region
+    min_records: 300
+    min_cells: 30
+    min_years: 3
+    min_months: 8
+
+climate:
+  source: nasa_power
+  nasa_power_url: https://power.larc.nasa.gov/api/temporal/daily/point
+  parameters: [T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, RH2M, WS2M, ALLSKY_SFC_SW_DWN]
+  community: AG
+  fill_value: -999.0
+  native_resolution_deg: {meteorology_lat: 0.5, meteorology_lon: 0.625, solar: 1.0}
+
+grid:
+  # The grid must not be finer than the climate source: NASA POWER meteorology is 0.5 x 0.625 deg, so a
+  # 0.25-deg grid would repeat identical climate values. Change only together with a finer climate source.
+  cell_deg: 0.5
+  spatial_block_deg: 2.0           # heuristic block size for spatial cross-validation
+
+# Environmental suitability models (core/mosquitovision/prediction). All values are heuristic starting points.
+prediction:
+  first_year: 2000                 # records and climate used for training
+  last_year: 2025                  # last complete year
+  windows_days: [7, 14, 30, 90]    # weather summarised over the days before an observation
+  min_window_coverage: 0.8
+  map_years: [2016, 2025]          # maps average these years
+  primary_feature_set: climate_season   # no latitude/longitude: the map must rest on environment, not memorised places
+  spatial_folds: 5
+  temporal_test_share: 0.25
+  max_failed_climate_share: 0.02
+  bbox: [-18.0, 19.0, 21.0, 52.0]  # lon_min, lat_min, lon_max, lat_max
+  countries_geojson_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
+  land_geojson_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_land.geojson
+  natural_earth_codes: {MA: MAR, DZ: DZA, TN: TUN, ES: ESP, PT: PRT, FR: FRA, IT: ITA}

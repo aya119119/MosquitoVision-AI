@@ -75,7 +75,7 @@ export default function MasksPage() {
       {list && !list.available && (
         <div className="mt-6 rounded-2xl border border-line bg-white p-6 leading-7 text-slate-700">
           <p className="font-semibold text-ink">No drafts found yet.</p>
-          <p>Run <code className="break-all">notebooks/04_sam2_mask_proposals.ipynb</code> in Colab and unzip
+          <p>Run <code className="break-all">notebooks/04_sam2_mask_proposals.ipynb</code> on Kaggle or Colab and unzip
             <code className="break-all"> mask_proposals_v1.zip</code> into <code className="break-all">{list.folder}</code>, then reload.</p>
         </div>
       )}

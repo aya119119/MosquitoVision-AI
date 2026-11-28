@@ -17,12 +17,17 @@ interface ValidationRow {
   location_only_pr_auc: number;
   beats_both_baselines: boolean;
 }
+interface Reliability {
+  level: "supported" | "weak" | "not_reliable";
+  label: string;
+  reasons: string[];
+}
 interface SuitabilityData {
   info: Record<string, string | number>;
   cell_deg: number;
   cells: [number, number, number][]; // lat, lon, sampled (1 = has GBIF records)
   genera: Record<string, { model: string; months: Record<string, MonthLayer>; validation: ValidationRow[];
-    background_sensitivity_rank_correlation: number | null }>;
+    background_sensitivity_rank_correlation: number | null; reliability: Reliability }>;
   not_modelled: Record<string, string>;
   coastline: [number, number][][];
   caveats: string[];
@@ -32,6 +37,12 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 // viridis stops: perceptually even and readable for colour-blind viewers
 const VIRIDIS = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
 type Layer = "score" | "spread";
+const LEVEL_ORDER: Reliability["level"][] = ["supported", "weak", "not_reliable"];
+const LEVEL_STYLE: Record<Reliability["level"], string> = {
+  supported: "border-line bg-white text-slate-700",
+  weak: "border-amber-300 bg-amber-50 text-amber-900",
+  not_reliable: "border-red-300 bg-red-50 text-red-800",
+};
 
 function colour(value: number, max: number): string {
   const t = Math.max(0, Math.min(1, value / max)) * (VIRIDIS.length - 1);
@@ -60,7 +71,11 @@ export function SuitabilityMap() {
           ?? `Request failed (${r.status}).`);
         return (await r.json()) as SuitabilityData;
       })
-      .then((d) => { setData(d); setGenus(Object.keys(d.genera)[0] ?? ""); })
+      .then((d) => {
+        const rank = (name: string) => LEVEL_ORDER.indexOf(d.genera[name].reliability.level);
+        setData(d);
+        setGenus(Object.keys(d.genera).sort((a, b) => rank(a) - rank(b))[0] ?? ""); // start on the best supported
+      })
       .catch((e: Error) => setError(e.message));
   }, []);
 
@@ -96,7 +111,9 @@ export function SuitabilityMap() {
         <label className="text-sm font-semibold text-ink">Genus
           <select className="mt-1 block rounded-xl border border-line bg-white px-3 py-2" value={genus}
             onChange={(e) => setGenus(e.currentTarget.value)}>
-            {Object.keys(data.genera).map((name) => <option key={name}>{name}</option>)}
+            {Object.entries(data.genera).map(([name, v]) => (
+              <option key={name} value={name}>{name} · {v.reliability.label.toLowerCase()}</option>
+            ))}
           </select>
         </label>
         <label className="min-w-0 max-w-full text-sm font-semibold text-ink">Show
@@ -119,6 +136,14 @@ export function SuitabilityMap() {
           </button>
         ))}
       </div>
+
+      {g && (
+        <div role="status" className={`rounded-2xl border p-4 text-sm leading-6 ${LEVEL_STYLE[g.reliability.level]}`}>
+          <p className="font-semibold">{genus} map: {g.reliability.label.toLowerCase()}</p>
+          <p>{g.reliability.reasons.join(" ")}</p>
+          {g.reliability.level === "not_reliable" && <p>Do not use this map to say where {genus} is likely.</p>}
+        </div>
+      )}
 
       <div className="rounded-3xl border border-line bg-white p-3 shadow-card">
         <svg viewBox={`0 0 ${view.width} ${view.height}`} className="mx-auto block h-auto max-h-[70vh] w-full" role="img"
