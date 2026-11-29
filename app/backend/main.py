@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import store
 from .masks import router as masks_router
+from .results import router as results_router
 
 ALLOWED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -202,6 +203,7 @@ def health() -> Dict[str, Any]:
 
 
 app.include_router(masks_router)
+app.include_router(results_router)
 
 
 def suitability_path() -> Path:
