@@ -1,0 +1,230 @@
+[
+  {
+    "trained_on": "ma",
+    "C": 0.1,
+    "tested_on": "ma_val",
+    "n": 1460,
+    "accuracy": 0.9562,
+    "balanced_accuracy": 0.7517,
+    "macro_f1": 0.7282,
+    "per_class": {
+      "Aedes": {
+        "n": 763,
+        "recall": 0.9685,
+        "wilson95": [
+          0.9536,
+          0.9788
+        ],
+        "precision": 0.9736
+      },
+      "Anopheles": {
+        "n": 12,
+        "recall": 0.3333,
+        "wilson95": [
+          0.1381,
+          0.6094
+        ],
+        "precision": 0.2105
+      },
+      "Culex": {
+        "n": 685,
+        "recall": 0.9533,
+        "wilson95": [
+          0.9348,
+          0.9667
+        ],
+        "precision": 0.9575
+      }
+    }
+  },
+  {
+    "trained_on": "ma",
+    "C": 0.1,
+    "tested_on": "ma_test",
+    "n": 1460,
+    "accuracy": 0.9589,
+    "balanced_accuracy": 0.7708,
+    "macro_f1": 0.7397,
+    "per_class": {
+      "Aedes": {
+        "n": 763,
+        "recall": 0.9672,
+        "wilson95": [
+          0.9521,
+          0.9777
+        ],
+        "precision": 0.9814
+      },
+      "Anopheles": {
+        "n": 13,
+        "recall": 0.3846,
+        "wilson95": [
+          0.1771,
+          0.6448
+        ],
+        "precision": 0.2273
+      },
+      "Culex": {
+        "n": 684,
+        "recall": 0.9605,
+        "wilson95": [
+          0.9432,
+          0.9727
+        ],
+        "precision": 0.9577
+      }
+    }
+  },
+  {
+    "trained_on": "ma",
+    "C": 0.1,
+    "tested_on": "mv_all_external",
+    "n": 1081,
+    "accuracy": 0.4635,
+    "balanced_accuracy": 0.6273,
+    "macro_f1": 0.454,
+    "per_class": {
+      "Aedes": {
+        "n": 402,
+        "recall": 0.6219,
+        "wilson95": [
+          0.5735,
+          0.6679
+        ],
+        "precision": 0.9804
+      },
+      "Anopheles": {
+        "n": 639,
+        "recall": 0.3349,
+        "wilson95": [
+          0.2994,
+          0.3724
+        ],
+        "precision": 0.8492
+      },
+      "Culex": {
+        "n": 40,
+        "recall": 0.925,
+        "wilson95": [
+          0.8014,
+          0.9742
+        ],
+        "precision": 0.0645
+      }
+    }
+  },
+  {
+    "trained_on": "mv",
+    "C": 1.0,
+    "tested_on": "mv_val",
+    "n": 163,
+    "accuracy": 0.9816,
+    "balanced_accuracy": 0.9856,
+    "macro_f1": 0.9866,
+    "per_class": {
+      "Aedes": {
+        "n": 61,
+        "recall": 0.9672,
+        "wilson95": [
+          0.8881,
+          0.991
+        ],
+        "precision": 0.9833
+      },
+      "Anopheles": {
+        "n": 96,
+        "recall": 0.9896,
+        "wilson95": [
+          0.9433,
+          0.9982
+        ],
+        "precision": 0.9794
+      },
+      "Culex": {
+        "n": 6,
+        "recall": 1.0,
+        "wilson95": [
+          0.6097,
+          1.0
+        ],
+        "precision": 1.0
+      }
+    }
+  },
+  {
+    "trained_on": "mv",
+    "C": 1.0,
+    "tested_on": "mv_test",
+    "n": 162,
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "Aedes": {
+        "n": 60,
+        "recall": 1.0,
+        "wilson95": [
+          0.9398,
+          1.0
+        ],
+        "precision": 1.0
+      },
+      "Anopheles": {
+        "n": 96,
+        "recall": 1.0,
+        "wilson95": [
+          0.9615,
+          1
+        ],
+        "precision": 1.0
+      },
+      "Culex": {
+        "n": 6,
+        "recall": 1.0,
+        "wilson95": [
+          0.6097,
+          1.0
+        ],
+        "precision": 1.0
+      }
+    }
+  },
+  {
+    "trained_on": "mv",
+    "C": 1.0,
+    "tested_on": "ma_all_external",
+    "n": 9734,
+    "accuracy": 0.4921,
+    "balanced_accuracy": 0.5737,
+    "macro_f1": 0.3769,
+    "per_class": {
+      "Aedes": {
+        "n": 5087,
+        "recall": 0.7676,
+        "wilson95": [
+          0.7558,
+          0.779
+        ],
+        "precision": 0.8763
+      },
+      "Anopheles": {
+        "n": 84,
+        "recall": 0.7738,
+        "wilson95": [
+          0.6735,
+          0.8501
+        ],
+        "precision": 0.0163
+      },
+      "Culex": {
+        "n": 4563,
+        "recall": 0.1797,
+        "wilson95": [
+          0.1688,
+          0.1911
+        ],
+        "precision": 0.6371
+      }
+    }
+  }
+]

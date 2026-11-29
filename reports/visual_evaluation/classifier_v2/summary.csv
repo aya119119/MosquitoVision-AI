@@ -1,0 +1,7 @@
+trained_on,tested_on,n,accuracy,balanced_accuracy,macro_f1
+ma,ma_val,1460,0.9562,0.7517,0.7282
+ma,ma_test,1460,0.9589,0.7708,0.7397
+ma,mv_all_external,1081,0.4635,0.6273,0.454
+mv,mv_val,163,0.9816,0.9856,0.9866
+mv,mv_test,162,1.0,1.0,1.0
+mv,ma_all_external,9734,0.4921,0.5737,0.3769
