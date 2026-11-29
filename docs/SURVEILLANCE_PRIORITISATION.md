@@ -23,7 +23,7 @@ Indicators, each scaled 0–1, using records up to the reference year only:
 |---|---|---|---|
 | Nearby evidence | recency-weighted records of the genus in the 8 neighbouring cells (half-life 3 years) | 1 | Tested: beats random clearly |
 | Coverage gap | few mosquito records of any kind in the cell | **0** | Worse than random alone; lowered the score in the development period → separate layer (rule fixed in advance) |
-| Suitability | Aedes model percentile, only where it does not extrapolate | **0** | Not yet tested without leakage; enters only if notebook 06 shows a gain whose 95 % interval excludes 0 |
+| Suitability | Aedes model percentile, only where it does not extrapolate | **0** | Tested (notebook 06): no measurable gain (−0.005, 95 % CI −0.057 to +0.048); shown as context only |
 
 Statuses: **recently recorded** (monitor; not ranked), **insufficient information** (nothing points here),
 otherwise ranked: **high** (top 10 %), **moderate** (next 20 %), **low**. Relative ranks, not risk levels.
@@ -56,4 +56,10 @@ Page **Investigations** · API `/api/investigations` · code `app/backend/invest
 - Not validated with real teams yet: the workflow is tested as software (API and browser), not as practice.
 
 ## Not done (later phases)
-Counts over time, citizen reporting, and the suitability test (notebook 06, ready to run).
+Counts over time and citizen reporting.
+
+## Suitability test (notebook 06, done)
+`suitability_eval_2020`, trained only on records up to 2020, was added to the score as a candidate. Change in
+PR-AUC: **−0.005 (95 % CI −0.057 to +0.048)**. The rule required the whole interval above 0, so suitability
+**stays out of the score**. Alone it ranks far better than random (0.289 vs 0.111) but adds nothing beyond nearby
+records. Its own reliability check: weak evidence (better than location-only on later years, not on unseen regions).

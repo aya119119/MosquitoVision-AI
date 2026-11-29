@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnalysisResult, Demo, UploadResult } from "@/components/AnalysisResult";
+import { LocationPicker, Place } from "@/components/LocationPicker";
 import { API_URL, apiRequest } from "@/lib/api";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -16,8 +17,7 @@ export function VisualAnalysis({ onSaved }: { onSaved?: () => void }) {
   const [demos, setDemos] = useState<Demo[]>([]);
   const [over, setOver] = useState(false);
   const [consent, setConsent] = useState(false);
-  const [lat, setLat] = useState("");
-  const [lon, setLon] = useState("");
+  const [place, setPlace] = useState<Place | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<UploadResult | null>(null);
@@ -60,7 +60,8 @@ export function VisualAnalysis({ onSaved }: { onSaved?: () => void }) {
     const body = new FormData();
     body.append("file", file);
     body.append("location_consent", String(consent));
-    if (consent) { body.append("latitude", lat); body.append("longitude", lon); }
+    if (consent && !place) { setBusy(false); setError("Choose the place on the map, or untick the location box."); return; }
+    if (consent && place) { body.append("latitude", place.lat.toFixed(5)); body.append("longitude", place.lon.toFixed(5)); }
     try {
       setResult(await apiRequest<UploadResult>("/api/observations", { method: "POST", body }));
       setResultDemo(demo);
@@ -143,19 +144,10 @@ export function VisualAnalysis({ onSaved }: { onSaved?: () => void }) {
         ) : (<>
         <label className="flex items-start gap-3 text-sm leading-6 text-ink/70">
           <input className="mt-1 h-4 w-4 accent-forest" type="checkbox" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} />
-          <span>Save an approximate location with this photo (optional; rounded to two decimals).</span>
+          <span>Add where the photo was taken (optional). It helps place the observation on the surveillance map;
+            saved rounded to about 1 km.</span>
         </label>
-        {consent && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[["Latitude", lat, setLat, -90, 90], ["Longitude", lon, setLon, -180, 180]].map(([label, value, set, min, max]) => (
-              <label key={label as string} className="text-sm font-medium text-ink/70">{label as string}
-                <input className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2 text-ink" type="number" step="any"
-                  min={min as number} max={max as number} required value={value as string}
-                  onChange={(e) => (set as (v: string) => void)(e.currentTarget.value)} />
-              </label>
-            ))}
-          </div>
-        )}
+        {consent && <LocationPicker value={place} onChange={setPlace} photo={demo ? null : file} />}
         </>)}
         {error && <p role="alert" className="rounded-xl bg-terracotta/10 px-4 py-3 text-sm text-[#8a4a30]">{error}</p>}
         <button type="button" onClick={() => void analyse()} disabled={!file || busy}

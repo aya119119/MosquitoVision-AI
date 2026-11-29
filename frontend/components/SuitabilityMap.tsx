@@ -1,223 +1,209 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { CellMap, CellStyle } from "@/components/BaseMap";
 import { API_URL } from "@/lib/api";
+import { Country, countryAt, loadCountries } from "@/lib/geo";
+import { MONTH_NAMES, MONTHS, ramp, SuitabilityData } from "@/lib/suitability";
 
-/** Shape of reports/environmental_evaluation/suitability_v1/suitability.json (written by prediction/pipeline.py). */
-interface MonthLayer {
-  score: (number | null)[];
-  spread: (number | null)[];
-  extrapolated: (number | null)[];
-}
-interface ValidationRow {
-  validation: string;
-  prevalence: number;
-  climate_pr_auc: number;
-  month_only_pr_auc: number;
-  location_only_pr_auc: number;
-  beats_both_baselines: boolean;
-}
-interface Reliability {
-  level: "supported" | "weak" | "not_reliable";
-  label: string;
-  reasons: string[];
-}
-interface SuitabilityData {
-  info: Record<string, string | number>;
-  cell_deg: number;
-  cells: [number, number, number][]; // lat, lon, sampled (1 = has GBIF records)
-  genera: Record<string, { model: string; months?: Record<string, MonthLayer>; validation: ValidationRow[];
-    background_sensitivity_rank_correlation: number | null; reliability: Reliability; maps_withheld?: string }>;
-  not_modelled: Record<string, string>;
-  coastline: [number, number][][];
-  caveats: string[];
-}
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-// viridis stops: perceptually even and readable for colour-blind viewers
-const VIRIDIS = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
+const SCORE = ["#F1EEE4", "#C9D8C5", "#7FA38A", "#2F6B55", "#163B32"];
+const SPREAD = ["#F1EEE4", "#E6C9B6", "#C87958", "#8a4a30"];
 type Layer = "score" | "spread";
-const LEVEL_ORDER: Reliability["level"][] = ["supported", "weak", "not_reliable"];
-const LEVEL_STYLE: Record<Reliability["level"], string> = {
-  supported: "border-line bg-white text-slate-700",
-  weak: "border-amber-300 bg-amber-50 text-amber-900",
-  not_reliable: "border-red-300 bg-red-50 text-red-800",
-};
+const EXTRAPOLATION_LIMIT = 0.2;
 
-function colour(value: number, max: number): string {
-  const t = Math.max(0, Math.min(1, value / max)) * (VIRIDIS.length - 1);
-  const i = Math.min(VIRIDIS.length - 2, Math.floor(t));
-  const mix = (a: string, b: string, k: number) => {
-    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-    const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - k) + ((pb >> s) & 255) * k);
-    return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
-  };
-  return mix(VIRIDIS[i], VIRIDIS[i + 1], t - i);
+function mean(values: (number | null)[]): number | null {
+  const v = values.filter((x): x is number => x !== null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+
+/** Twelve bars, one per month; the chosen month is dark. */
+function Season({ values, month, onPick }: { values: (number | null)[]; month: number; onPick: (m: number) => void }) {
+  const top = Math.max(0.05, ...values.filter((v): v is number => v !== null));
+  return (
+    <div className="flex h-32 items-end gap-1.5" role="img" aria-label="Suitability month by month">
+      {values.map((v, m) => (
+        <button key={m} type="button" onClick={() => onPick(m + 1)} className="flex flex-1 flex-col items-center gap-1"
+          aria-label={`${MONTH_NAMES[m]}: ${v === null ? "no value" : v.toFixed(2)}`}>
+          <span className={`w-full rounded-t ${m + 1 === month ? "bg-forest" : "bg-sage/70 hover:bg-sage"}`}
+            style={{ height: `${Math.round(100 * (v ?? 0) / top)}px` }} />
+          <span className={`text-[10px] ${m + 1 === month ? "font-semibold text-ink" : "text-ink/50"}`}>{MONTHS[m][0]}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function SuitabilityMap() {
   const [data, setData] = useState<SuitabilityData | null>(null);
+  const [countries, setCountries] = useState<Country[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [genus, setGenus] = useState("");
-  const [month, setMonth] = useState(7);
+  const [month, setMonth] = useState(new Date().getMonth() + 1);
   const [layer, setLayer] = useState<Layer>("score");
-  const [showSampled, setShowSampled] = useState(true);
-  const [hover, setHover] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [code, setCode] = useState<string>("");
 
   useEffect(() => {
-    fetch(`${API_URL}/api/suitability`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { detail?: string } | null)?.detail
-          ?? `Request failed (${r.status}).`);
+    Promise.all([
+      fetch(`${API_URL}/api/suitability`).then(async (r) => {
+        if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { detail?: string } | null)?.detail ?? `Request failed (${r.status}).`);
         return (await r.json()) as SuitabilityData;
-      })
-      .then((d) => {
-        const rank = (name: string) => LEVEL_ORDER.indexOf(d.genera[name].reliability.level);
-        setData(d);
-        setGenus(Object.keys(d.genera).filter((n) => d.genera[n].months).sort((a, b) => rank(a) - rank(b))[0] ?? "");
-      })
-      .catch((e: Error) => setError(e.message));
+      }),
+      loadCountries(),
+    ]).then(([d, c]) => { setData(d); setCountries(c); }).catch((e: Error) => setError(`${e.message} Is the Python API running?`));
   }, []);
 
-  const view = useMemo(() => {
-    if (!data || data.cells.length === 0) return null;
-    const lats = data.cells.map((c) => c[0]), lons = data.cells.map((c) => c[1]);
-    const pad = data.cell_deg;
-    const lonMin = Math.min(...lons) - pad, lonMax = Math.max(...lons) + pad;
-    const latMin = Math.min(...lats) - pad, latMax = Math.max(...lats) + pad;
-    // simple equirectangular projection, stretched by 1/cos(latitude) so shapes are not squashed
-    const k = 1 / Math.cos((((latMin + latMax) / 2) * Math.PI) / 180);
-    const width = 1000, height = Math.round((width * (latMax - latMin) * k) / (lonMax - lonMin));
-    const x = (lon: number) => ((lon - lonMin) / (lonMax - lonMin)) * width;
-    const y = (lat: number) => ((latMax - lat) / (latMax - latMin)) * height;
-    return { width, height, x, y };
-  }, [data]);
+  useEffect(() => {                                    // play the seasons
+    if (!playing) return;
+    const t = window.setInterval(() => setMonth((m) => (m % 12) + 1), 1200);
+    return () => window.clearInterval(t);
+  }, [playing]);
 
-  if (error) {
-    return <p className="mt-8 rounded-2xl border border-line bg-white p-5 text-slate-700">{error}</p>;
-  }
-  if (!data || !view) return <p className="mt-8 text-slate-600">Loading results…</p>;
+  const genus = useMemo(() => Object.keys(data?.genera ?? {}).find((g) => data!.genera[g].months) ?? null, [data]);
+  const withheld = useMemo(() => Object.entries(data?.genera ?? {}).filter(([, v]) => v.maps_withheld), [data]);
+  const g = genus ? data!.genera[genus] : null;
+  const cells = useMemo(() => (data?.cells ?? []).map((c) => [c[0], c[1]] as [number, number]), [data]);
+  const layerData = g?.months?.[String(month)];
+  const areaSeason = useMemo(() => Array.from({ length: 12 }, (_, m) => mean(g?.months?.[String(m + 1)]?.score ?? [])), [g]);
+  const peak = areaSeason.reduce<number>((best, v, m) => (v !== null && v > (areaSeason[best] ?? -1) ? m : best), 0);
+  const focus = useMemo(() => {
+    const c = countries.find((x) => x.code === code);
+    return c ? [[c.bbox[1], c.bbox[0]], [c.bbox[3], c.bbox[2]]] as [[number, number], [number, number]] : null;
+  }, [countries, code]);
 
-  const g = data.genera[genus];
-  const values = g?.months?.[String(month)]?.[layer] ?? [];
-  const finite = values.filter((v): v is number => v !== null);
-  const max = layer === "score" ? Math.max(0.05, ...finite) : Math.max(0.01, ...finite);
-  const cellW = data.cell_deg * (view.x(1) - view.x(0)), cellH = data.cell_deg * (view.y(0) - view.y(1));
-  const hovered = hover === null ? null : data.cells[hover];
+  if (error) return <p className="mt-8 rounded-2xl border border-line bg-white p-5 text-ink/80">{error}</p>;
+  if (!data) return <p className="mt-8 text-ink/60">Loading results…</p>;
+  if (!g || !genus) return <p className="mt-8 rounded-2xl bg-sand p-5 text-ink/80">No suitability model passed its checks, so no map is shown.</p>;
+
+  const styleOf = (i: number): CellStyle => {
+    const v = layerData?.[layer][i] ?? null;
+    if (v === null) return { fill: "#E5E1D6", opacity: 0.08 };
+    const faded = (layerData?.extrapolated[i] ?? 0) > EXTRAPOLATION_LIMIT;
+    return { fill: layer === "score" ? ramp(SCORE, v) : ramp(SPREAD, v / 0.25), opacity: faded ? 0.15 : 0.48 };
+  };
+  const tooltipOf = (i: number) => {
+    const [lat, lon] = cells[i];
+    const v = layerData?.[layer][i];
+    return `${countryAt(lon, lat, countries)?.name ?? "Coast / sea"} · ${lat.toFixed(2)}°, ${lon.toFixed(2)}°<br>` +
+      (v === null || v === undefined ? "no value" : `${layer === "score" ? "suitability" : "uncertainty"} ${v.toFixed(2)}`) +
+      ((layerData?.extrapolated[i] ?? 0) > EXTRAPOLATION_LIMIT ? " · extrapolating" : "");
+  };
+  const sel = selected === null ? null : cells[selected];
+  const selSeason = selected === null ? null : Array.from({ length: 12 }, (_, m) => g.months?.[String(m + 1)]?.score[selected] ?? null);
+  const v = selected === null ? null : layerData?.score[selected] ?? null;
+  const rank = v === null ? null : Math.round(100 * (layerData?.score ?? []).filter((x): x is number => x !== null && x < v).length /
+    Math.max(1, (layerData?.score ?? []).filter((x) => x !== null).length));
+  const extra = selected === null ? null : layerData?.extrapolated[selected] ?? null;
+  const reliable = g.reliability.level === "supported";
+  const validation = g.validation;
 
   return (
-    <div className="mt-8 space-y-6">
-      <div className="flex flex-wrap items-end gap-4">
-        <label className="text-sm font-semibold text-ink">Genus
-          <select className="mt-1 block rounded-xl border border-line bg-white px-3 py-2" value={genus}
-            onChange={(e) => setGenus(e.currentTarget.value)}>
-            {Object.entries(data.genera).filter(([, v]) => v.months).map(([name, v]) => (
-              <option key={name} value={name}>{name} · {v.reliability.label.toLowerCase()}</option>
-            ))}
-          </select>
-        </label>
-        <label className="min-w-0 max-w-full text-sm font-semibold text-ink">Show
-          <select className="mt-1 block w-full max-w-full rounded-xl border border-line bg-white px-3 py-2" value={layer}
-            onChange={(e) => setLayer(e.currentTarget.value as Layer)}>
-            <option value="score">Relative suitability</option>
-            <option value="spread">Uncertainty (disagreement between models)</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm text-ink">
-          <input type="checkbox" checked={showSampled} onChange={(e) => setShowSampled(e.currentTarget.checked)} />
-          Outline cells with GBIF records
-        </label>
-      </div>
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Month">
-        {MONTHS.map((name, i) => (
-          <button key={name} type="button" onClick={() => setMonth(i + 1)}
-            className={`rounded-full px-3 py-1 text-sm ${month === i + 1 ? "bg-forest text-white" : "border border-line bg-white text-ink"}`}>
-            {name}
-          </button>
-        ))}
-      </div>
-
-      {g && (
-        <div role="status" className={`rounded-2xl border p-4 text-sm leading-6 ${LEVEL_STYLE[g.reliability.level]}`}>
-          <p className="font-semibold">{genus} map: {g.reliability.label.toLowerCase()}</p>
-          <p>{g.reliability.reasons.join(" ")}</p>
-          {g.reliability.level === "not_reliable" && <p>Do not use this map to say where {genus} is likely.</p>}
+    <div className="mt-8 space-y-8">
+      {/* ------------------------------------------------------------ how to read it */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-line">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">What it shows</p>
+          <p className="mt-2 text-sm leading-6 text-ink/80">For each 50 km square and month: how much the usual weather resembles the
+            weather where {genus} was recorded, compared with where other mosquitoes were recorded. Darker green = more similar.</p>
         </div>
-      )}
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-line">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a4a30]">What it is not</p>
+          <p className="mt-2 text-sm leading-6 text-ink/80">Not where {genus} is, not how many, not a disease risk and not a forecast. It
+            averages the weather of 2016–2025 for each month.</p>
+        </div>
+        <div className={`rounded-3xl p-5 ${reliable ? "bg-mint/70" : "bg-terracotta/10"}`}>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">How reliable · {g.reliability.label}</p>
+          <p className="mt-2 text-sm leading-6 text-ink/80">{g.reliability.reasons.join(" ")} Its advantage over a map of
+            &quot;where people record mosquitoes&quot; is small, so read it as a broad pattern.</p>
+        </div>
+      </div>
 
-      <div className="rounded-3xl border border-line bg-white p-3 shadow-card">
-        <svg viewBox={`0 0 ${view.width} ${view.height}`} className="mx-auto block h-auto max-h-[70vh] w-full" role="img"
-          aria-label={`${genus} ${layer} map for ${MONTHS[month - 1]}`} onMouseLeave={() => setHover(null)}>
-          {data.cells.map((c, i) => {
-            const v = values[i];
-            return (
-              <rect key={i} x={view.x(c[1]) - cellW / 2} y={view.y(c[0]) - cellH / 2} width={cellW} height={cellH}
-                fill={v === null || v === undefined ? "#e5e7eb" : colour(v, max)}
-                stroke={showSampled && c[2] ? "#13231f" : "none"} strokeWidth={showSampled && c[2] ? 1.2 : 0}
-                onMouseEnter={() => setHover(i)} />
-            );
-          })}
-          {data.coastline.map((line, i) => (
-            <polyline key={i} points={line.map(([lon, lat]) => `${view.x(lon)},${view.y(lat)}`).join(" ")}
-              fill="none" stroke="#475569" strokeWidth={0.8} />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        {/* ------------------------------------------------------------ map */}
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div role="radiogroup" aria-label="Show" className="flex gap-1 rounded-2xl bg-sand p-1">
+              {([["score", "Suitability"], ["spread", "Uncertainty"]] as const).map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={layer === id} onClick={() => setLayer(id)}
+                  className={`rounded-xl px-3 py-1.5 text-sm ${layer === id ? "bg-white font-semibold text-forest shadow-sm" : "text-ink/70"}`}>{label}</button>
+              ))}
+            </div>
+            <select value={code} onChange={(e) => setCode(e.currentTarget.value)} aria-label="Zoom to a country"
+              className="rounded-xl border border-line bg-white px-3 py-2 text-sm">
+              <option value="">Whole study area</option>
+              {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1 ring-line">
+            <button type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={playing}
+              className="rounded-full bg-forest px-4 py-1.5 text-sm font-semibold text-paper">{playing ? "Pause" : "Play the year"}</button>
+            <input type="range" min={1} max={12} value={month} onChange={(e) => { setPlaying(false); setMonth(Number(e.currentTarget.value)); }}
+              aria-label="Month" className="min-w-0 flex-1 accent-forest" />
+            <b className="w-24 text-ink">{MONTH_NAMES[month - 1]}</b>
+          </div>
+          <div className="overflow-hidden rounded-3xl border border-line">
+            <CellMap cells={cells} cellDeg={data.cell_deg} styleOf={styleOf} tooltipOf={tooltipOf} version={`${layer}-${month}-${countries.length}`}
+              selected={selected} onSelect={setSelected} focus={focus} className="h-[min(65vh,36rem)] w-full" />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-ink/70">
+            <span>{layer === "score" ? "less similar" : "models agree"}</span>
+            <span className="h-2.5 w-40 rounded" style={{ background: `linear-gradient(90deg, ${(layer === "score" ? SCORE : SPREAD).join(",")})` }} />
+            <span>{layer === "score" ? "more similar" : "models disagree"}</span>
+            <span className="ml-2">Faded squares: the weather there is outside what the model learnt from (extrapolation).</span>
+          </div>
+        </div>
+
+        {/* ------------------------------------------------------------ side panel */}
+        <aside className="space-y-4">
+          <div className="rounded-3xl bg-white p-5 ring-1 ring-line">
+            {sel && selSeason ? (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">{countryAt(sel[1], sel[0], countries)?.name ?? "Selected place"}</p>
+                    <p className="text-lg font-semibold text-ink">{sel[0].toFixed(2)}°, {sel[1].toFixed(2)}°</p>
+                  </div>
+                  <button type="button" onClick={() => setSelected(null)} className="rounded-full border border-line px-3 py-1 text-sm" aria-label="Close">✕</button>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-ink/80">In {MONTH_NAMES[month - 1]}:{" "}
+                  {v === null ? "no value (climate data missing)." : <>score <b>{v.toFixed(2)}</b>, higher than <b>{rank}%</b> of the area.</>}
+                  {extra !== null && extra > EXTRAPOLATION_LIMIT && <span className="text-[#8a4a30]"> The model is extrapolating here.</span>}</p>
+                <p className="mt-4 text-xs font-semibold text-ink/60">Month by month (click a bar)</p>
+                <div className="mt-2"><Season values={selSeason} month={month} onPick={(m) => { setPlaying(false); setMonth(m); }} /></div>
+                <a href={`/explore?layer=priority`} className="mt-4 inline-block text-sm font-semibold text-forest">See records, weather and priority →</a>
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">Whole study area</p>
+                <p className="mt-1 text-sm leading-6 text-ink/80">Average suitability peaks in <b>{MONTH_NAMES[peak]}</b>. Click a square on the
+                  map to see its own year.</p>
+                <div className="mt-3"><Season values={areaSeason} month={month} onPick={(m) => { setPlaying(false); setMonth(m); }} /></div>
+              </>
+            )}
+          </div>
+
+          <details className="rounded-3xl bg-white p-5 ring-1 ring-line">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">How it was tested</summary>
+            <ul className="mt-3 space-y-2 text-sm leading-6 text-ink/80">
+              {validation.map((r) => (
+                <li key={r.validation}>
+                  <b>{r.validation === "spatial_blocks" ? "On regions it never saw" : `On later years (${r.validation.replace("years_after_", "after ")})`}:</b>{" "}
+                  PR-AUC {r.climate_pr_auc.toFixed(2)} vs {r.month_only_pr_auc.toFixed(2)} (month only) and {r.location_only_pr_auc.toFixed(2)} (location
+                  only) → {r.beats_both_baselines ? "beats both" : "does not beat both"}.
+                </li>
+              ))}
+              <li>Changing the comparison data keeps the map broadly similar (rank correlation {g.background_sensitivity_rank_correlation}).</li>
+            </ul>
+          </details>
+          <details className="rounded-3xl bg-white p-5 ring-1 ring-line">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">Limitations and data credits</summary>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-ink/80">{data.caveats.map((c) => <li key={c}>{c}</li>)}</ul>
+            <p className="mt-2 text-xs text-ink/60">GBIF.org · NASA POWER · base map © OpenStreetMap contributors.</p>
+          </details>
+          {withheld.map(([name, v]) => (
+            <p key={name} className="rounded-2xl bg-sand px-4 py-3 text-xs leading-5 text-ink/70"><b>{name}:</b> {v.maps_withheld}</p>
           ))}
-        </svg>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 px-2 text-sm text-slate-600">
-          <div className="flex items-center gap-2">
-            <span>0</span>
-            <span className="h-3 w-40 rounded" style={{ background: `linear-gradient(90deg, ${VIRIDIS.join(",")})` }} />
-            <span>{max.toFixed(2)}</span>
-            <span className="ml-2">{layer === "score" ? "relative suitability" : "spread between models"}</span>
-          </div>
-          <span className="min-w-0 break-words">
-            {hovered
-              ? `${hovered[0].toFixed(2)}°, ${hovered[1].toFixed(2)}° · ${values[hover!] === null ? "no climate data"
-                : `${layer} ${values[hover!]!.toFixed(3)}`} · extrapolated ${Math.round(100 * (g.months?.[String(month)]
-                  ?.extrapolated[hover!] ?? 0))}% · ${hovered[2] ? "has GBIF records" : "no GBIF records (not sampled ≠ absent)"}`
-              : "Point at a cell for its values."}
-          </span>
-        </div>
-      </div>
-
-      {g && (
-        <div className="rounded-3xl border border-line bg-white p-6 shadow-card">
-          <h2 className="text-lg font-semibold text-ink">How well did the {genus} model generalise?</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Model: {g.model}. PR-AUC on held-out regions and later years, against two baselines. Background
-            sensitivity (rank correlation with a random-background map): {g.background_sensitivity_rank_correlation ?? "n/a"}.
-          </p>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead><tr className="text-slate-500">
-                <th className="py-1 pr-4">Validation</th><th className="pr-4">Prevalence</th><th className="pr-4">Climate</th>
-                <th className="pr-4">Month only</th><th className="pr-4">Location only</th><th>Beats both</th></tr></thead>
-              <tbody>
-                {g.validation.map((r) => (
-                  <tr key={r.validation} className="border-t border-line">
-                    <td className="py-1 pr-4">{r.validation}</td><td className="pr-4">{r.prevalence.toFixed(2)}</td>
-                    <td className="pr-4">{r.climate_pr_auc.toFixed(3)}</td><td className="pr-4">{r.month_only_pr_auc.toFixed(3)}</td>
-                    <td className="pr-4">{r.location_only_pr_auc.toFixed(3)}</td><td>{r.beats_both_baselines ? "yes" : "no"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {Object.entries(data.genera).filter(([, v]) => v.maps_withheld).map(([name, v]) => (
-        <p key={name} className="rounded-2xl bg-sand px-4 py-3 text-sm leading-6 text-ink/80">{v.maps_withheld}</p>
-      ))}
-      {Object.keys(data.not_modelled).length > 0 && (
-        <p className="text-sm text-slate-600">
-          Not modelled: {Object.entries(data.not_modelled).map(([k, v]) => `${k} (${v})`).join("; ")}.
-        </p>
-      )}
-      <div className="rounded-3xl bg-leaf/60 p-6 text-sm leading-6 text-forest">
-        <p className="font-semibold">Read this before using the map</p>
-        <ul className="mt-2 list-disc space-y-1 pl-5">{data.caveats.map((c) => <li key={c}>{c}</li>)}</ul>
-        <p className="mt-3">Data: {Object.entries(data.info).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(" · ")}.
-          Credit: GBIF.org, NASA Langley Research Center POWER Project, Natural Earth.</p>
+        </aside>
       </div>
     </div>
   );

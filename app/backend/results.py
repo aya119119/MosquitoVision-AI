@@ -208,8 +208,9 @@ def surveillance_priority() -> Optional[Dict[str, Any]]:
     caveats = ["Records follow observers: the test measures where the genus was REPORTED next, not where it appeared.",
                "Coverage gap alone ranked worse than random, and adding it lowered the score's performance in the "
                "development period (2018-2020), so by a rule fixed beforehand it is shown as a separate layer only.",
-               "Suitability is shown as context but is not in the score until notebook 06 tests it "
-               "(suitability_eval_2020, trained on records up to 2020).",
+               "Suitability was tested with suitability_eval_2020 (trained on records up to 2020): adding it to the "
+               "score changed PR-AUC by about -0.005 (95 % interval includes 0), so by the pre-stated rule it stays "
+               "out of the score and is shown as context only.",
                "Regional (0.5 degree, about 50 km) priorities, not trap locations. No platform observation is "
                "expert-verified yet."]
     return {"numbers": numbers, "caveats": caveats}

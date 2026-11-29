@@ -1,0 +1,118 @@
+{
+  "name": "suitability_eval_2020",
+  "purpose": "evaluation of the surveillance priority only; not shown on the dashboard",
+  "info": {
+    "name": "suitability_eval_2020",
+    "generated_utc": "2026-11-29T21:02:05Z",
+    "training_last_year": 2020,
+    "record_years": "2000-2020",
+    "map_years": "2011-2020",
+    "genus": "Aedes",
+    "model": "random_forest (fixed in advance)",
+    "gbif_records_returned": 65016,
+    "cell_month_units": 4664,
+    "climate_cells_failed": 0,
+    "replaces_suitability_v1": false
+  },
+  "features": [
+    "T2M_mean7",
+    "T2M_MAX_mean7",
+    "T2M_MIN_mean7",
+    "PRECTOTCORR_sum7",
+    "RH2M_mean7",
+    "WS2M_mean7",
+    "ALLSKY_SFC_SW_DWN_mean7",
+    "T2M_mean14",
+    "T2M_MAX_mean14",
+    "T2M_MIN_mean14",
+    "PRECTOTCORR_sum14",
+    "RH2M_mean14",
+    "WS2M_mean14",
+    "ALLSKY_SFC_SW_DWN_mean14",
+    "T2M_mean30",
+    "T2M_MAX_mean30",
+    "T2M_MIN_mean30",
+    "PRECTOTCORR_sum30",
+    "RH2M_mean30",
+    "WS2M_mean30",
+    "ALLSKY_SFC_SW_DWN_mean30",
+    "T2M_mean90",
+    "T2M_MAX_mean90",
+    "T2M_MIN_mean90",
+    "PRECTOTCORR_sum90",
+    "RH2M_mean90",
+    "WS2M_mean90",
+    "ALLSKY_SFC_SW_DWN_mean90",
+    "T2M_change",
+    "RH2M_change",
+    "season_sin",
+    "season_cos"
+  ],
+  "settings": {
+    "first_year": 2000,
+    "last_year": 2025,
+    "windows_days": [
+      7,
+      14,
+      30,
+      90
+    ],
+    "min_window_coverage": 0.8,
+    "map_years": [
+      2016,
+      2025
+    ],
+    "primary_feature_set": "climate_season",
+    "spatial_folds": 5,
+    "temporal_test_share": 0.25,
+    "max_failed_climate_share": 0.02,
+    "bbox": [
+      -18.0,
+      19.0,
+      21.0,
+      52.0
+    ],
+    "countries_geojson_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson",
+    "land_geojson_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_land.geojson",
+    "natural_earth_codes": {
+      "MA": "MAR",
+      "DZ": "DZA",
+      "TN": "TUN",
+      "ES": "ESP",
+      "PT": "PRT",
+      "FR": "FRA",
+      "IT": "ITA"
+    },
+    "seed": 42,
+    "block_deg": 2.0
+  },
+  "filter_steps": {
+    "areal_status_datasets": 3840,
+    "missing_or_zero_coords": 0,
+    "coordinate_uncertainty": 205,
+    "year_min": 0,
+    "duplicates": 13790,
+    "missing_month_flag": 0
+  },
+  "reliability": {
+    "level": "weak",
+    "label": "Weak evidence",
+    "reasons": [
+      "The weather model beat both simple baselines in 1 of 2 validations.",
+      "With a different background the map stays broadly similar (rank correlation 0.70)."
+    ]
+  },
+  "background_sensitivity_rank_correlation": {
+    "Aedes": 0.697
+  },
+  "limitations": [
+    "A score is relative environmental suitability: how much the weather of a place and month resembles the weather of recorded occurrences compared with the background. It is not the probability that mosquitoes are present.",
+    "GBIF holds presence records only. A cell without records was not sampled or not reported; it is not an absence.",
+    "Records are concentrated where people look (cities, some countries, recent years, targeted species).",
+    "Climate has a resolution of about 50 km (solar radiation about 100 km): water bodies, cities and other local breeding conditions are invisible to the model.",
+    "Genus-level models mix species with different ecologies.",
+    "Maps average past years. They are not a weather-based forecast of the coming days.",
+    "Trained on fewer years (up to 2020) than suitability_v1."
+  ],
+  "weights": "models/environmental/suitability_eval_2020/ensemble_aedes.joblib (scikit-learn, CC BY data mix)"
+}

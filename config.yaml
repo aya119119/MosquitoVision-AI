@@ -138,7 +138,8 @@ surveillance:
     suitability: 0.0               # Aedes only. 0 until tested: rule fixed 2026-11-29, before notebook 06 is run:
                                    # set to 1.0 only if, with suitability_eval_2020, "engine_with_suitability" has a
                                    # higher PR-AUC than the engine without it (all candidates) and the 95 % interval
-                                   # of the difference excludes 0. Until then suitability is shown as context only.
+                                   # of the difference excludes 0. RESULT (notebook 06, 2026-11-29): difference
+                                   # -0.005 (95 % CI -0.057 to +0.048) -> rule not met, stays 0 (context only).
   suitability_genera: [Aedes]      # no suitability is used or shown for genera whose model failed its checks
   extrapolation_limit: 0.2         # share of weather values outside the training range above which suitability is ignored
   high_share: 0.10                 # top 10 % of rankable cells = high priority (relative, not a risk level)

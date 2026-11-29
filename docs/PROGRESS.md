@@ -45,7 +45,7 @@ Last updated: **2026-11-28**. Verified state only. Nothing below claims a result
 | Coverage per cell and genus, transparent priority score, reasons, verification-needed flags | Done (`core/mosquitovision/surveillance/`) |
 | Temporal evaluation with development period, baselines, bootstrap, regions, weight sensitivity | Done: Aedes PR-AUC 0.443 vs 0.111 random (top 10 % held 48 % of new cells); Culex 0.343 vs 0.141; Anopheles not evaluated (26 new cells) |
 | Coverage gap in the score | Removed by a pre-stated rule (made the ranking worse); shown as its own layer |
-| suitability_eval_2020 (separate model, records ≤2020) | Code and notebook 06 ready, **not yet run**; suitability_v1 untouched |
+| suitability_eval_2020 (separate model, records ≤2020) | Run (notebook 06): reliability "weak evidence" (beat location-only on later years, not on unseen regions). Adding it to the priority score: PR-AUC −0.005 (95 % CI −0.057 to +0.048) → stays out of the score by the pre-stated rule; suitability_v1 untouched |
 | Dashboard | Priority panel first; Explore priority and coverage layers, ranked list, evidence panel; Anopheles and Culex maps withheld |
 | Tests | 9 surveillance tests + 2 experiment tests; browser 16/16 |
 

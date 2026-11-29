@@ -1,0 +1,4 @@
+genus,records,cells,years,months,presence_units,passes,failing
+Aedes,16761,335,19,12,2989,True,-
+Anopheles,952,148,20,12,456,True,-
+Culex,2375,270,19,12,890,True,-

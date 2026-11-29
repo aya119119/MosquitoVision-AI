@@ -39,3 +39,13 @@ svg:focus-visible {
     transition-duration: 1ms !important;
   }
 }
+
+.leaflet-container {
+  font: inherit;
+  background: #e9eef0;
+  border-radius: inherit;
+}
+.leaflet-tooltip {
+  font-size: 12px;
+  border-radius: 10px;
+}
