@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.backend import store
-from app.backend.main import app, get_classifier, get_detector
+from app.backend.main import app, get_classifier, get_detector, get_second_stage
 
 
 class FakeClassifier:
@@ -30,6 +30,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("MV_EXPERT_TOKENS", json.dumps({"reviewer-1": "test-token-not-a-secret"}))
     app.dependency_overrides[get_classifier] = lambda: FakeClassifier()
     app.dependency_overrides[get_detector] = lambda: None      # unit tests never load real model weights
+    app.dependency_overrides[get_second_stage] = lambda: None
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

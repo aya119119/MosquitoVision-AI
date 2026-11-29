@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.backend.main import app, get_classifier, get_detector
+from app.backend.main import app, get_classifier, get_detector, get_second_stage
 
 TOKEN = "annotator-test-token-not-a-secret"
 
@@ -42,6 +42,7 @@ def folder(tmp_path, monkeypatch):
 def client(folder):
     app.dependency_overrides[get_classifier] = lambda: None
     app.dependency_overrides[get_detector] = lambda: None
+    app.dependency_overrides[get_second_stage] = lambda: None
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

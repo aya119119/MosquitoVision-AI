@@ -30,3 +30,7 @@ def test_waiting_until_files_exist_then_measured(tmp_path, monkeypatch):
     assert c["status"] == "measured" and len(c["numbers"]) == 1 and "75.0%" in c["numbers"][0]["value"]
     assert "Quick baseline" in c["caveats"][0]
     assert {"label": "Culex map", "value": "Not reliable"} in sections["suitability"]["numbers"]
+    assert sections["classifier"]["figures"] == []                      # no figure file, nothing offered
+    with TestClient(app) as client:
+        assert client.get("/api/results/figure/classifier_ma").status_code == 404
+        assert client.get("/api/results/figure/..%2F..%2Fsecret").status_code == 404
