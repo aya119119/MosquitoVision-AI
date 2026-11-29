@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import store
 from .masks import router as masks_router
 from .results import router as results_router
+from .explore import router as explore_router
 
 ALLOWED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -92,6 +93,17 @@ def get_detector(request: Request):
 
         request.app.state.detector = yolo.MosquitoDetector() if yolo.is_available() else None
     return request.app.state.detector
+
+
+def get_second_stage(request: Request):
+    """Load U-Net and Classifier V2 once (both optional). Returns None when MV_SECOND_STAGE=0."""
+    if os.environ.get("MV_SECOND_STAGE", "1") == "0":
+        return None
+    if not hasattr(request.app.state, "second_stage"):
+        from .vision import SecondStage
+
+        request.app.state.second_stage = SecondStage()
+    return request.app.state.second_stage
 
 
 def _expert_tokens() -> Dict[str, str]:
@@ -204,6 +216,7 @@ def health() -> Dict[str, Any]:
 
 app.include_router(masks_router)
 app.include_router(results_router)
+app.include_router(explore_router)
 
 
 def suitability_path() -> Path:
@@ -242,6 +255,7 @@ async def create_observation(
     longitude: Optional[float] = Form(default=None),
     classifier: Any = Depends(get_classifier),
     detector: Any = Depends(get_detector),
+    second_stage: Any = Depends(get_second_stage),
 ) -> Dict[str, Any]:
     """Validate an image, run Baseline V1, and persist the AI output separately from reviews."""
     if not file.filename:
@@ -272,6 +286,9 @@ async def create_observation(
     prediction_id = str(uuid4())
     image_path = store.upload_directory() / f"{observation_id}{suffix}"
     image_path.parent.mkdir(parents=True, exist_ok=True)
+    if second_stage is not None:
+        with Image.open(BytesIO(contents)) as image:
+            prediction.update(second_stage.run(image, detection, image_path.parent, observation_id))
     image_path.write_bytes(contents)
     store.create_observation(
         observation_id=observation_id,
@@ -306,6 +323,18 @@ def observation_image(observation_id: str) -> FileResponse:
     if path is None or not path.is_file():
         raise HTTPException(status_code=404, detail="Observation image not found.")
     return FileResponse(path)
+
+
+@app.get("/api/observations/{observation_id}/visual/{kind}")
+def observation_visual(observation_id: str, kind: Literal["crop", "mask", "cam"]) -> FileResponse:
+    """The detector crop, the U-Net mask overlay or the Grad-CAM overlay of an analysed photo."""
+    path = store.get_image_path(observation_id)
+    if path is None:
+        raise HTTPException(status_code=404, detail="Observation not found.")
+    picture = path.parent / f"{observation_id}_{kind}.{'png' if kind == 'mask' else 'jpg'}"
+    if not picture.is_file():
+        raise HTTPException(status_code=404, detail="This picture was not produced for this observation.")
+    return FileResponse(picture)
 
 
 @app.get("/api/review-queue")

@@ -11,7 +11,8 @@ import os
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 
 router = APIRouter(prefix="/api/results", tags=["results"])
 
@@ -38,6 +39,33 @@ def _csv(rel: str) -> Optional[List[Dict[str, str]]]:
         return list(csv.DictReader(f))
 
 
+FIGURES = {   # id -> (file, caption); only these files can be served
+    "dataset_gallery": ("reports/dataset_audit/existing_3000/verified_gallery.png",
+                        "Examples of verified copies of one photo (flipped, zoomed, shifted) in the 3,000-image dataset"),
+    "detector_errors": ("reports/dataset_audit/mosquito_alert_2023/training/held_out_error_gallery.png",
+                        "Detector mistakes on held-out test photos"),
+    "classifier_ma": ("reports/visual_evaluation/classifier_v2/confusion_ma.png",
+                      "Classifier V2 trained on Mosquito Alert: confusion matrices (validation, test, other dataset)"),
+    "classifier_mv": ("reports/visual_evaluation/classifier_v2/confusion_mv.png",
+                      "Classifier trained on the 3,000-image dataset: confusion matrices"),
+    "segmentation_examples": ("reports/visual_evaluation/segmentation_v1/examples_photo_savedmask_unet.jpg",
+                              "Photo | saved mask | U-Net, from lowest to highest agreement"),
+    "suitability_aedes": ("reports/environmental_evaluation/suitability_v1/figures/map_Aedes.png",
+                          "Aedes relative suitability in January, April, July and October"),
+}
+
+
+def figures(*ids: str) -> List[Dict[str, str]]:
+    return [{"id": i, "caption": FIGURES[i][1]} for i in ids if (root() / FIGURES[i][0]).is_file()]
+
+
+@router.get("/figure/{figure_id}")
+def figure(figure_id: str) -> FileResponse:
+    if figure_id not in FIGURES or not (root() / FIGURES[figure_id][0]).is_file():
+        raise HTTPException(status_code=404, detail="No such figure.")
+    return FileResponse(root() / FIGURES[figure_id][0])
+
+
 def _pct(value: Any) -> str:
     return f"{100 * float(value):.1f}%"
 
@@ -49,8 +77,9 @@ def section(id_: str, title: str, source: str, build: Callable[[], Optional[Dict
     except (KeyError, ValueError, TypeError) as exc:                 # a file of an unexpected shape
         body, waiting = None, f"The result file exists but could not be read ({exc})."
     if body is None:
-        return {"id": id_, "title": title, "status": "waiting", "source": source, "numbers": [], "caveats": [waiting]}
-    return {"id": id_, "title": title, "status": "measured", "source": source, **body}
+        return {"id": id_, "title": title, "status": "waiting", "source": source, "numbers": [], "figures": [],
+                "caveats": [waiting]}
+    return {"id": id_, "title": title, "status": "measured", "source": source, "figures": [], **body}
 
 
 # ------------------------------------------------------------------------------------------------ sections
@@ -64,7 +93,7 @@ def dataset_audit() -> Optional[Dict[str, Any]]:
         {"label": "Verified copy pairs (same photo, flipped, zoomed or shifted)", "value": str(s["verified_copy_pairs"])},
         {"label": "Independent photos", "value": f"{sum(per.values())} (Aedes {per['Aedes']}, Anopheles "
                                                  f"{per['Anopheles']}, Culex {per['Culex']})"},
-    ], "caveats": ["Copies are found by geometric matching; zoomed crops just below the threshold may remain, so the "
+    ], "figures": figures("dataset_gallery"), "caveats": ["Copies are found by geometric matching; zoomed crops just below the threshold may remain, so the "
                    "independent count is an upper bound."]}
 
 
@@ -94,7 +123,7 @@ def detector() -> Optional[Dict[str, Any]]:
         at = ext["thresholds"]["0.25"]
         numbers.append({"label": "Other dataset (never trained on): photos with a box at confidence 0.25",
                         "value": at["mosquito_photos_with_a_box"]})
-    return {"numbers": numbers, "caveats": [
+    return {"numbers": numbers, "figures": figures("detector_errors"), "caveats": [
         "Trained on a split later found to group photos incorrectly; a retrain on the corrected split is planned.",
         "No mosquito-free test photos were supplied, so false alarms on real scenes are not measured."]}
 
@@ -110,11 +139,18 @@ def classifier() -> Optional[Dict[str, Any]]:
                          f"({r['n']} photos)",
                 "value": f"balanced accuracy {_pct(r['balanced_accuracy'])}, macro-F1 {float(r['macro_f1']):.3f}"}
                for r in rows if r.get("tested_on", "").endswith(("test", "external"))]
-    caveats = ["Splits keep verified copies of a photo together."]
+    genus = _csv("reports/visual_evaluation/classifier_v2/per_genus.csv") or []
+    for g in genus:
+        if g["trained_on"] == "ma" and g["tested_on"] == "ma_test":
+            numbers.append({"label": f"Recall for {g['genus']} on Mosquito Alert test crops ({g['n']} crops)",
+                            "value": f"{_pct(g['recall'])} (95% interval {g['wilson95'].strip('[]').replace(', ', '–')})"})
+    caveats = ["High scores inside one dataset fall to about chance-level agreement on the other dataset: each model "
+               "learnt much of its own dataset's photo style.",
+               "Splits keep verified copies of a photo together. Used on the Analyse page as 'Classifier V2'."]
     if quick:
         caveats.insert(0, "Quick baseline: frozen ImageNet ConvNeXt-Tiny with a linear classifier, one run. Not "
                           "fine-tuned; no fusion model, seed repeats, calibration or Grad-CAM yet.")
-    return {"numbers": numbers, "caveats": caveats}
+    return {"numbers": numbers, "figures": figures("classifier_ma", "classifier_mv"), "caveats": caveats}
 
 
 def segmentation() -> Optional[Dict[str, Any]]:
@@ -123,7 +159,10 @@ def segmentation() -> Optional[Dict[str, Any]]:
         return None
     numbers = [{"label": f"{r['method']} ({r['masks']} masks, {r['photos']} photos)",
                 "value": f"Dice {r['dice']}, boundary F {r['boundary_f']}"} for r in rows if r["masks"] == "all"]
-    return {"numbers": numbers, "caveats": [
+    numbers += [{"label": f"{r['method']} on the {r['photos']} hand-edited masks", "value": f"Dice {r['dice']}"}
+                for r in rows if r["masks"] == "hand-edited"]
+    return {"numbers": numbers, "figures": figures("segmentation_examples"), "caveats": [
+        "The SAM 2 row only shows how far the hand edits moved the masks; it is not a fair comparison with U-Net.",
         "Agreement with mostly unchecked SAM 2 masks, not accuracy: most masks were accepted unchanged."]}
 
 
@@ -138,7 +177,7 @@ def suitability() -> Optional[Dict[str, Any]]:
     numbers = [{"label": "GBIF records used / study cells",
                 "value": f"{info['records_after_quality_filters']:,} / {info['study_cells']:,}"}]
     numbers += [{"label": f"{g} map", "value": v["reliability"]["label"]} for g, v in genera.items()]
-    return {"numbers": numbers, "caveats": [
+    return {"numbers": numbers, "figures": figures("suitability_aedes"), "caveats": [
         "Relative suitability, not presence or risk.",
         "Few records south of 30°N: colours there are extrapolation."]}
 
@@ -162,7 +201,7 @@ def results() -> Dict[str, Any]:
         section("detector", "Mosquito detector (YOLOv8n)",
                 "reports/dataset_audit/mosquito_alert_2023/training/training_and_test_metrics.json", detector,
                 "Run notebooks/01_dataset_audit_mosquito_alert.ipynb."),
-        section("classifier", "Genus classifier (ConvNeXt-Tiny)", "reports/visual_evaluation/classifier_v2/summary.csv",
+        section("classifier", "Genus classifier V2 (ConvNeXt-Tiny)", "reports/visual_evaluation/classifier_v2/summary.csv",
                 classifier, "Waiting for notebook 02: unzip classifier_results.zip into "
                             "reports/visual_evaluation/classifier_v2/."),
         section("segmentation", "Segmentation (U-Net)", "reports/visual_evaluation/segmentation_v1/summary.csv",
