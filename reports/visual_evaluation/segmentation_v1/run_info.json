@@ -1,0 +1,16 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "best_seed_by_validation": 44,
+  "size": 512,
+  "epochs": 60,
+  "batch": 8,
+  "pretrained_encoder": true,
+  "device": "cuda",
+  "torch": "2.11.0+cu130",
+  "commit": "b9a564537b196c829c4d6901ee94bf370da6d22f",
+  "scores_are": "agreement with mostly unchecked SAM 2 masks"
+}

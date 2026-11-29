@@ -1,0 +1,80 @@
+{
+ "name": "unet_v1",
+ "architecture": "U-Net with ResNet-34 encoder (core/mosquitovision/segmentation/unet.py)",
+ "run": {
+  "seeds": [
+   42,
+   43,
+   44
+  ],
+  "best_seed_by_validation": 44,
+  "size": 512,
+  "epochs": 60,
+  "batch": 8,
+  "pretrained_encoder": true,
+  "device": "cuda",
+  "torch": "2.11.0+cu130",
+  "commit": "b9a564537b196c829c4d6901ee94bf370da6d22f",
+  "scores_are": "agreement with mostly unchecked SAM 2 masks"
+ },
+ "test_agreement": [
+  {
+   "masks": "all",
+   "method": "Filled bounding box",
+   "photos": 48,
+   "iou": "0.148 (0.136-0.161)",
+   "dice": "0.255 (0.237-0.274)",
+   "boundary_f": "0.008 (0.006-0.012)"
+  },
+  {
+   "masks": "all",
+   "method": "U-Net",
+   "photos": 48,
+   "iou": "0.812 (0.773-0.843)",
+   "dice": "0.890 (0.863-0.912)",
+   "boundary_f": "0.779 (0.722-0.826)"
+  },
+  {
+   "masks": "hand-edited",
+   "method": "Filled bounding box",
+   "photos": 13,
+   "iou": "0.154 (0.127-0.181)",
+   "dice": "0.263 (0.223-0.304)",
+   "boundary_f": "0.013 (0.006-0.024)"
+  },
+  {
+   "masks": "hand-edited",
+   "method": "SAM 2 draft",
+   "photos": 13,
+   "iou": "0.744 (0.568-0.877)",
+   "dice": "0.810 (0.645-0.929)",
+   "boundary_f": "0.748 (0.569-0.881)"
+  },
+  {
+   "masks": "hand-edited",
+   "method": "U-Net",
+   "photos": 13,
+   "iou": "0.743 (0.650-0.819)",
+   "dice": "0.842 (0.769-0.898)",
+   "boundary_f": "0.653 (0.514-0.760)"
+  },
+  {
+   "masks": "unchanged",
+   "method": "Filled bounding box",
+   "photos": 35,
+   "iou": "0.145 (0.132-0.159)",
+   "dice": "0.251 (0.232-0.272)",
+   "boundary_f": "0.007 (0.004-0.009)"
+  },
+  {
+   "masks": "unchanged",
+   "method": "U-Net",
+   "photos": 35,
+   "iou": "0.837 (0.806-0.865)",
+   "dice": "0.908 (0.887-0.926)",
+   "boundary_f": "0.826 (0.780-0.869)"
+  }
+ ],
+ "warning": "Scores are agreement with mostly unchecked SAM 2 masks, not accuracy.",
+ "licence": "derived from CC BY-NC-SA 4.0 data: non-commercial, share-alike"
+}
