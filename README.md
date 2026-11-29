@@ -1,131 +1,158 @@
 # MosquitoVision AI
 
-**A research prototype for integrated visual and environmental intelligence in mosquito surveillance.**
+**An integrated visual and environmental intelligence platform for mosquito surveillance (research prototype).**
 
-The roadmap connects four engines:
+MosquitoVision AI looks at a mosquito photo (**See**), places mosquito records, weather and environmental suitability
+on a map (**Understand**), and points to places where more surveillance could be informative (**Anticipate**). Every
+number on screen comes from a measured result file, and every AI output is labelled as an AI output.
 
-- **Visual intelligence:** detection, segmentation, taxonomy, reliability, and explainability.
-- **Environmental intelligence:** GBIF occurrence records and NASA POWER climate data.
-- **Predictive intelligence:** relative environmental suitability, not confirmed presence.
-- **Geospatial decision support:** maps and coverage-aware monitoring.
+![The globe start page: study countries outlined, GBIF mosquito records in orange](docs/images/globe.jpg)
 
-The local dashboard uses **Next.js, React, TypeScript, and Tailwind CSS** with a separate **FastAPI** service. It is not a Streamlit application. The dashboard currently supports local Baseline V1 image analysis and an expert-verification workflow. Other pages intentionally show empty states until real audited data and model outputs exist.
+> This prototype does not diagnose disease, detect infection, establish mosquito presence or predict outbreaks.
+> Suitability is a relative estimate, not presence or risk. No expert has verified any output yet.
 
-This application does not diagnose disease, detect infection, establish mosquito presence, or predict disease outbreaks. A photo prediction is not a confirmed observation.
+## What it does
 
-## Current status
+| | Feature | How |
+|---|---|---|
+| 🌍 | **Globe start page** | Interactive 3D Earth (canvas, no WebGL library). Click a study country to fly into the map |
+| 🗺️ | **Explore map** | 0.5° cells over Morocco, Algeria, Tunisia, Spain, Portugal, France and Italy. Layers: suitability estimate, model uncertainty, historical GBIF records, possible surveillance gaps. Pan, zoom, month and genus selection |
+| 🌦️ | **"Why is this area suitable?"** | Click a cell: the model's score and its yearly pattern, live NASA POWER weather (last 7 and 30 days) against the local climate normal, plain-language explanations, GBIF records. Each item is labelled (record, weather data, climate normal, model estimate, general knowledge) |
+| 🦟 | **Photo analysis** | Detector (YOLOv8n) → outline (U-Net) → genus (ConvNeXt-Tiny Classifier V2, with an uncertainty flag and Grad-CAM) + the original Baseline V1. Three real demo photos for visitors without one |
+| 📊 | **Results page** | Every measured number of the project with its warnings, source file and figures |
+| 🧑‍🔬 | **Expert portal** | Configured experts approve, correct or reject AI predictions; decisions are stored separately and never overwrite the AI output |
+| ✏️ | **Mask correction** | Brush/eraser editor used to correct 300 SAM 2 draft masks for the segmentation data set |
 
-| Component | Status |
+| Explore: click a place to see why it may suit mosquitoes | Possible surveillance gaps (Aedes, top 20 % suitability, no record) |
 |---|---|
-| Baseline V1 classifier and audit | Frozen and documented; audit corrected with verified duplicates (section 2b) |
-| Dataset A duplicate/split tools | Geometric verification (`datasets/verify.py`) and verified grouped split; tested |
-| Dataset B Mosquito Alert audit + detector | Run in Colab: YOLOv8n trained (test recall@IoU0.5 0.974 on 1,491 images). Its pHash split is invalid; see `reports/dataset_audit/mosquito_alert_2023/REVIEW_FINDINGS.md` |
-| Detector in the app | Optional (`pip install -e ".[detection]"`); external check in `reports/visual_evaluation/detector_ma_v1_external/` |
-| ConvNeXt-Tiny classifier V2 (+ multi-scale fusion) | Notebook 02 ready and smoke-tested; **not yet run on real data** |
-| Environmental suitability (GBIF + NASA POWER + RF/XGBoost) | Pipeline implemented and tested, notebook 03 ready; **not yet run on the full region** |
-| Local web dashboard | Next.js + FastAPI: upload, detector boxes, expert portal, suitability map page |
-| Segmentation (SAM 2 drafts + mask correction page) | Notebook 04 and Masks page ready; no mask corrected yet |
-| U-Net, wing experiment, multi-task heads | Not started; see [docs/PROGRESS.md](docs/PROGRESS.md) |
+| ![Explore map with the environmental panel](docs/images/explore.jpg) | ![Surveillance gaps layer](docs/images/surveillance_gaps.jpg) |
 
-## Run locally
+| Photo analysis of a demo photo, step by step | Results page |
+|---|---|
+| ![Analysis: detection, U-Net outline, two classifiers, Grad-CAM](docs/images/analyse.jpg) | ![Results with warnings and figures](docs/images/results.jpg) |
 
-### 1. Python API
+It also works on a phone:
 
-Use Python 3.10 or later. From the repository root:
+![Globe, map and analysis on a phone](docs/images/phone.jpg)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pip install -e .
-Copy-Item .env.example .env
-python -m uvicorn app.backend.main:app --reload --env-file .env
+## Key results (measured; see the Results page for all of them)
+
+| Part | Result | Read with care |
+|---|---|---|
+| Dataset audit (3,000-image set) | Only **645 independent photos** (1,081 unique files, 483 verified copy pairs) | Baseline V1's 98.15 % test accuracy was inflated by copies; 95.9 % on 73 copy-free test photos |
+| Detector (YOLOv8n) | **1,452 of 1,491** held-out mosquitoes found (97.4 %), mAP50 98.5 % | No mosquito-free test photos, so false alarms on real scenes are unmeasured |
+| Classifier V2 (frozen ConvNeXt-Tiny + linear head) | Mosquito Alert test crops: balanced accuracy **77.1 %** (Aedes 96.7 %, Culex 96.0 %, **Anopheles 38.5 %**, 13 crops) | On the other dataset accuracy drops to about 46 %: each model learnt much of its own dataset's photo style |
+| U-Net segmentation | Dice **0.890** (0.863–0.912) on 48 test photos | Agreement with mostly unchecked SAM 2 masks, **not** accuracy |
+| Environmental suitability (Random Forest, GBIF + NASA POWER) | **Aedes** beats both baselines on new regions and later years and is stable to the background choice | **Anopheles and Culex maps are not reliable** and are marked so on every map |
+
+## How it is built
+
+```mermaid
+flowchart LR
+  subgraph Browser["Next.js dashboard (Vercel)"]
+    G[Globe] --> E[Explore map] --> P[Place panel]
+    A[Analyse]
+    R[Results]
+    X[Expert portal]
+  end
+  subgraph API["FastAPI (Hugging Face Space)"]
+    D[YOLOv8n detector] --> U[U-Net] & C[Classifier V2 + Grad-CAM]
+    V[Baseline V1]
+    S[(SQLite)]
+    W[Weather service]
+  end
+  A -->|photo| D
+  A --> V
+  P --> W -->|live| NP[NASA POWER]
+  E -->|suitability.json, records| API
+  R --> API
+  X --> S
 ```
 
-The API uses the frozen V1 weights in `models/vision/v1_baseline/`, writes its SQLite database to `data/mosquitovision.sqlite3`, and stores uploaded images in `data/uploads/`. These local files are ignored by Git. API docs are available at `http://127.0.0.1:8000/docs`.
+| Folder | Contents |
+|---|---|
+| `frontend/` | Next.js 15, React 19, TypeScript, Tailwind (globe, map, analysis, results, expert and mask pages) |
+| `app/backend/` | FastAPI: analysis pipeline, explore and weather endpoints, results, expert verification, mask API |
+| `core/mosquitovision/` | Python package: datasets and duplicate verification, detection, segmentation, classification, environmental data, suitability models |
+| `notebooks/` | Colab/Kaggle notebooks 00–05 (audits, classifier, suitability, SAM 2 masks, U-Net); each is generated by its `_build_*.py` |
+| `models/` | Model cards and small weights (large `.pt` weights are not in git, see below) |
+| `reports/` | Every measured result, audit and figure |
+| `scripts/` | Install the trained models, build dashboard assets, prepare the online API |
+| `deploy/huggingface/` | Dockerfile for the online API |
+| `docs/` | User guide, deployment guide, datasets and licences, vision, progress |
+| `report/` | The written project report (LaTeX) |
+| `tests/` | 90+ tests (API, pipelines, metrics, notebooks smoke tests) |
 
-### 2. Next.js dashboard
+## Run it on your computer
 
-Install Node.js 20 or later, then open a second terminal:
+Needs Python 3.10+ and Node.js 20+.
 
 ```powershell
-Set-Location frontend
+# 1. API (first window)
+python -m pip install -r requirements.txt
+python -m pip install -e .
+python scripts/install_trained_models.py      # once, after the notebook results are in reports/
+Copy-Item .env.example .env
+python -m uvicorn app.backend.main:app --env-file .env
+
+# 2. Website (second window)
+cd frontend
 Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. To use another API address, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` before starting Next.js.
+Open http://localhost:3000. What to click on each page: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
-### 3. Expert portal access
+Model weights that are not in git (derived from CC BY-NC-SA data): `models/detection/yolov8n_ma_v1/best.pt` and
+`models/segmentation/unet_v1/unet_best.pt` come from the notebook result zips (notebooks 01 and 05).
 
-The review queue requires a per-expert bearer token configured by the project owner. No expert accounts or tokens are pre-created. Store a JSON mapping of real expert IDs to long random secrets in the local `MV_EXPERT_TOKENS` environment variable, for example:
+## Put it online
 
-```text
-{"researcher-id":"generated-long-random-token"}
-```
+Website on **Vercel**, AI API on a free **Hugging Face Space**: step by step in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-Never commit the token, place it in frontend configuration, or share it in chat. The expert UI holds the entered token only in the browser session. AI predictions and expert decisions are stored separately; each decision is append-only.
+## Notebooks
 
-Image uploads accept JPEG, PNG, or WebP up to 5 MB. Optional coordinates are stored only after explicit consent and are rounded to two decimal places. This local prototype is not yet configured for public deployment.
+| Notebook | What it produces |
+|---|---|
+| `00_v1_baseline_audit` | Audit of the original classifier |
+| `01_dataset_audit_mosquito_alert` | Mosquito Alert 2023 audit and the YOLOv8n detector |
+| `02_convnext_classifier` | Classifier V2 (quick baseline cell `02_quick_cell.py` was used for the current results) |
+| `03_environmental_suitability` | GBIF + NASA POWER suitability maps and their validation |
+| `04_sam2_mask_proposals` | SAM 2 draft masks for 300 photos |
+| `05_unet_segmentation` | U-Net trained on the corrected masks |
+
+They run on Kaggle or Colab (GPU for 01, 02, 05). Each saves progress and ends with a results zip.
 
 ## Tests
 
 ```powershell
 python -m pytest -q
+cd frontend; npm run typecheck; npm run lint
 ```
 
-Frontend setup/build commands are described in [docs/LOCAL_WEB_APP.md](docs/LOCAL_WEB_APP.md). The frontend requires Node/npm, which may not be installed in every Python development environment.
+## Data, licences and credits
 
-## Mosquito Alert Colab run
+- Code: **MIT** ([LICENSE](LICENSE)). It does not cover datasets or weights.
+- **AI Mosquito Alert Challenge Dataset 2023**, Mosquito Alert Community, doi:10.5281/zenodo.15063886,
+  **CC BY-NC-SA 4.0**. The detector, U-Net, Classifier V2 and the demo photos derive from it: non-commercial,
+  share-alike.
+- **MosqVision-3K** (Zenodo 14238701): Baseline V1 training data and an external test set.
+- **GBIF.org** occurrence records (search API; a DOI download is needed before publication).
+- **NASA POWER** (NASA Langley Research Center): weather and climate normals. **Natural Earth**: map outlines.
+- Ultralytics YOLOv8 (AGPL-3.0), SAM 2 (Meta, Apache-2.0), torchvision ConvNeXt (BSD-3).
 
-The prepared notebook is [notebooks/01_dataset_audit_mosquito_alert.ipynb](notebooks/01_dataset_audit_mosquito_alert.ipynb). To run it:
+Details: [docs/DATASETS.md](docs/DATASETS.md).
 
-1. Open [Google Colab](https://colab.research.google.com/).
-2. Choose **File → Upload notebook** and select that `.ipynb` file from the repository.
-3. Choose **Runtime → Change runtime type → T4 GPU → Save** (or another available GPU).
-4. Choose **Runtime → Run all** and approve the Google Drive connection prompt.
-5. At the end, download `mosquito_alert_results.zip`. It contains reports and, if training completed, evaluated model checkpoints; it does not contain the source image dataset.
-6. Put the ZIP in `reports/dataset_audit/mosquito_alert_2023/` in this repository and share that ZIP for review. Do not unzip it over existing project files.
-
-The notebook defaults to running training and requires a GPU for that step. If no GPU can be assigned, it warns and completes the audit without training; the output clearly records that no model metrics were produced.
-
-## Colab notebooks (run in this order)
-
-| Notebook | Runtime | Result zip → put it in |
-|---|---|---|
-| `notebooks/01_dataset_audit_mosquito_alert.ipynb` | T4 GPU | done (`reports/dataset_audit/mosquito_alert_2023/`) |
-| `notebooks/02_convnext_classifier.ipynb` | T4 GPU, several hours (resumes after a disconnect) | `classifier_results.zip` → unzip into `reports/visual_evaluation/classifier_v2/` |
-| `notebooks/04_sam2_mask_proposals.ipynb` | T4 GPU, about 30–60 min | `mask_proposals_v1.zip` → unzip into `data/processed/segmentation/mask_proposals_v1/`, then use the Masks page |
-| `notebooks/03_environmental_suitability.ipynb` | CPU is enough, roughly 1–3 h, mostly downloads | `environmental_results.zip` → unzip into `reports/environmental_evaluation/suitability_v1/` |
-
-Notebooks 02–04 also run on **Kaggle** (free GPU): import the notebook, set Internet On and Accelerator GPU T4 x2,
-then Save Version → Save & Run All, and take the zip from the Output tab. For notebook 02, upload the crop cache
-(`mosquito_alert_2023_allcrops224.zip` from Drive) as a private Kaggle Dataset and attach it with Add Input, so the
-10.4 GB archive is not downloaded again. Notebooks 03 and 04 also work on a CPU runtime.
-
-Upload the notebook in Colab (File → Upload notebook), set the runtime, then Runtime → Run all. Notebook 03 clones this
-repository from GitHub, so push your latest commit first. Every notebook saves progress to Google Drive: after a
-disconnect, run all again and it continues.
-
-## Project documentation
+## Documentation
 
 | Document | Contents |
 |---|---|
-| [docs/PROJECT_VISION.md](docs/PROJECT_VISION.md) | Four-engine research vision and methodology |
-| [docs/SPEC.md](docs/SPEC.md) | Current module status, decisions, and phase gates |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | Completed work, tests, blockers, and next executable tasks |
-| [docs/DATASETS.md](docs/DATASETS.md) | Dataset facts, license restrictions, and attribution |
-| [docs/LOCAL_WEB_APP.md](docs/LOCAL_WEB_APP.md) | Local development, expert token setup, and future deployment requirements |
-| [docs/MASK_ANNOTATION_WORKFLOW.md](docs/MASK_ANNOTATION_WORKFLOW.md) | Beginner-oriented mask correction and review workflow |
-| [reports/dataset_audit/v1_baseline/V1_BASELINE_AUDIT.md](reports/dataset_audit/v1_baseline/V1_BASELINE_AUDIT.md) | Measured Baseline V1 audit |
-
-## Licenses and attribution
-
-Original project code is licensed under the MIT License in [LICENSE](LICENSE). That license does **not** override any dataset, pretrained-weight, or third-party software terms.
-
-The AI Mosquito Alert Challenge 2023 dataset is **CC BY-NC-SA 4.0**. Derived data and models trained on it must follow its non-commercial and share-alike requirements and credit the Mosquito Alert Community. Other datasets and model weights have separate terms; consult [docs/DATASETS.md](docs/DATASETS.md) before redistribution or commercial use.
-
-## Using the dashboard
-
-Start-up commands and a page-by-page guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Every page and what to click |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel + Hugging Face deployment |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | Status of each phase and the checks that were run |
+| [docs/PROJECT_VISION.md](docs/PROJECT_VISION.md) | The four-engine research vision |
+| [docs/DATASETS.md](docs/DATASETS.md) | Dataset facts and licence restrictions |
+| [docs/LOCAL_WEB_APP.md](docs/LOCAL_WEB_APP.md) | API security, expert tokens, upload handling |
+| [docs/MASK_ANNOTATION_WORKFLOW.md](docs/MASK_ANNOTATION_WORKFLOW.md) | How the masks were corrected |

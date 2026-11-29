@@ -35,3 +35,15 @@ next-env.d.ts
 
 # settings folder Ultralytics creates when the API runs from the project root
 Ultralytics/
+
+# deployment folder written by scripts/prepare_hf_space.py
+build/
+
+# LaTeX build files of the written report (the .tex sources and figures stay tracked)
+report/*.aux
+report/*.log
+report/*.lof
+report/*.lot
+report/*.out
+report/*.toc
+report/*.synctex.gz

@@ -203,3 +203,15 @@ def test_suitability_is_404_until_results_exist_then_served(client, tmp_path, mo
     answer = client.get("/api/suitability")
     assert answer.status_code == 200 and answer.json()["schema"] == 1
     assert answer.json()["genera"]["Culex"]["reliability"]["level"] == "not_reliable"
+
+
+def test_public_mode_hides_the_list_and_refuses_locations(client, monkeypatch):
+    _upload(client)
+    monkeypatch.setenv("MV_PUBLIC_MODE", "1")
+    assert client.get("/api/health").json()["public_mode"] is True
+    assert client.get("/api/observations").json()["items"] == []
+    expert = {"Authorization": "Bearer test-token-not-a-secret"}
+    assert len(client.get("/api/observations", headers=expert).json()["items"]) == 1
+    answer = client.post("/api/observations", files={"file": ("a.png", _png(), "image/png")},
+                         data={"location_consent": "true", "latitude": "33.5", "longitude": "-7.6"})
+    assert answer.status_code == 400 and "switched off" in answer.json()["detail"]

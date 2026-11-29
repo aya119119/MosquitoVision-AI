@@ -6,23 +6,28 @@ import { DataBadge, DataKey } from "@/components/DataBadge";
 import { EnvironmentPanel } from "@/components/EnvironmentPanel";
 import { API_URL, Prediction } from "@/lib/api";
 import { Country, countryAt, easeInOut, loadCountries, prefersReducedMotion } from "@/lib/geo";
-import { cellKey, CellRecords, ExploreContext, MONTHS, ramp, SuitabilityData } from "@/lib/suitability";
+import {
+  cellKey, CellRecords, COVERAGE_STYLE, ExploreContext, MONTHS, Priorities, PRIORITY_STYLE, PriorityCell, ramp,
+  SuitabilityData,
+} from "@/lib/suitability";
 
-type Layer = "score" | "spread" | "records" | "gaps";
+type Layer = "priority" | "coverage" | "records" | "score" | "spread";
 type Box = { x: number; y: number; w: number; h: number };
 
-const LAYERS: { id: Layer; label: string }[] = [
-  { id: "score", label: "Suitability estimate" },
-  { id: "spread", label: "Model uncertainty" },
+const LAYERS: { id: Layer; label: string; needsModel?: boolean }[] = [
+  { id: "priority", label: "Surveillance priority" },
+  { id: "coverage", label: "Surveillance coverage" },
   { id: "records", label: "Historical GBIF records" },
-  { id: "gaps", label: "Possible surveillance gaps" },
+  { id: "score", label: "Suitability estimate", needsModel: true },
+  { id: "spread", label: "Model uncertainty", needsModel: true },
 ];
+const firstLayer = (v: string | null): Layer =>
+  v === "gaps" ? "priority" : (LAYERS.some((l) => l.id === v) ? (v as Layer) : "priority");
 const SCORE = ["#F1EEE4", "#C9D8C5", "#7FA38A", "#2F6B55", "#163B32"];
 const SPREAD = ["#F1EEE4", "#E6C9B6", "#C87958", "#8a4a30"];
 const RECORDS = ["#DCEBDD", "#A8BFA5", "#5E8B74", "#163B32"];
 const PX = 20; // map units per degree of longitude
 const EXTRAPOLATION_LIMIT = 0.2;
-const GAP_SHARE = 0.2; // top 20 % of scores
 
 export function ExploreMap() {
   const params = useSearchParams();
@@ -35,7 +40,8 @@ export function ExploreMap() {
   const [error, setError] = useState<string | null>(null);
   const [genus, setGenus] = useState("Aedes");
   const [month, setMonth] = useState(new Date().getMonth() + 1);
-  const [layer, setLayer] = useState<Layer>((params.get("layer") as Layer) || "score");
+  const [layer, setLayer] = useState<Layer>(firstLayer(params.get("layer")));
+  const [prio, setPrio] = useState<Priorities | null>(null);
   const [fade, setFade] = useState(true);
   const [showObs, setShowObs] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
@@ -56,6 +62,16 @@ export function ExploreMap() {
     ]).then(([d, c, k, o]) => { setData(d); setContext(c); setCountries(k); setObservations(o.items); })
       .catch((e: Error) => setError(`${e.message} Is the Python API running?`));
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setPrio(null);
+    fetch(`${API_URL}/api/surveillance/priorities?genus=${genus}`)
+      .then((r) => (r.ok ? (r.json() as Promise<Priorities>) : null))
+      .then((d) => !cancelled && setPrio(d))
+      .catch(() => !cancelled && setPrio(null));
+    return () => { cancelled = true; };
+  }, [genus]);
 
   // ------------------------------------------------------------------------------------------- projection
   const proj = useMemo(() => {
@@ -106,43 +122,39 @@ export function ExploreMap() {
   }, [context]);
 
   const g = data?.genera[genus];
-  const values = g?.months[String(month)];
-  const reliable = g?.reliability.level === "supported";
-  const gapThreshold = useMemo(() => {
-    const s = (values?.score ?? []).filter((v): v is number => v !== null).sort((a, b) => a - b);
-    return s.length ? s[Math.floor(s.length * (1 - GAP_SHARE))] : Infinity;
-  }, [values]);
+  const hasModel = !!g?.months;
+  const values = g?.months?.[String(month)];
+  useEffect(() => { if (!hasModel && (layer === "score" || layer === "spread")) setLayer("priority"); }, [hasModel, layer]);
+  const prioByCell = useMemo(() => {
+    const m = new Map<string, PriorityCell>();
+    prio?.cells.forEach((c) => m.set(cellKey(c.lat, c.lon), c));
+    return m;
+  }, [prio]);
+  const ranked = useMemo(() => (prio?.cells ?? []).filter((c) => c.rank !== null && (c.category === "high" || c.category === "moderate"))
+    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)), [prio]);
 
   const fill = (i: number): { color: string; opacity: number } => {
     const c = data!.cells[i];
-    const score = values?.score[i] ?? null;
-    const rec = recordsByCell.get(cellKey(c[0], c[1]));
-    const faded = fade && (values?.extrapolated[i] ?? 0) > EXTRAPOLATION_LIMIT && (layer === "score" || layer === "spread");
-    const opacity = faded ? 0.3 : 1;
+    const key = cellKey(c[0], c[1]);
+    if (layer === "priority" || layer === "coverage") {
+      const p = prioByCell.get(key);
+      if (!p) return { color: "#E5E1D6", opacity: 1 };
+      return { color: layer === "priority" ? PRIORITY_STYLE[p.category].color : COVERAGE_STYLE[p.coverage].color, opacity: 1 };
+    }
     if (layer === "records") {
+      const rec = recordsByCell.get(key);
       const n = rec ? (rec as unknown as Record<string, number>)[genus] : 0;
       return { color: n ? ramp(RECORDS, Math.log1p(n) / Math.log1p(60)) : "#EEEBE2", opacity: 1 };
     }
-    if (layer === "gaps") {
-      const n = rec ? (rec as unknown as Record<string, number>)[genus] : 0;
-      const gap = reliable && score !== null && score >= gapThreshold && n === 0 && (values?.extrapolated[i] ?? 1) <= EXTRAPOLATION_LIMIT;
-      return { color: gap ? "#C87958" : n ? "#A8BFA5" : "#EEEBE2", opacity: 1 };
-    }
+    const faded = fade && (values?.extrapolated[i] ?? 0) > EXTRAPOLATION_LIMIT;
+    const opacity = faded ? 0.3 : 1;
     if (layer === "spread") {
       const v = values?.spread[i] ?? null;
       return { color: v === null ? "#E5E1D6" : ramp(SPREAD, v / 0.25), opacity };
     }
+    const score = values?.score[i] ?? null;
     return { color: score === null ? "#E5E1D6" : ramp(SCORE, score), opacity };
   };
-
-  const gapCount = useMemo(() => {
-    if (!data || layer !== "gaps" || !reliable) return 0;
-    return data.cells.filter((c, i) => {
-      const s = values?.score[i] ?? null, rec = recordsByCell.get(cellKey(c[0], c[1]));
-      const n = rec ? (rec as unknown as Record<string, number>)[genus] : 0;
-      return s !== null && s >= gapThreshold && n === 0 && (values?.extrapolated[i] ?? 1) <= EXTRAPOLATION_LIMIT;
-    }).length;
-  }, [data, layer, reliable, values, recordsByCell, genus, gapThreshold]);
 
   // ------------------------------------------------------------------------------------------- pan, zoom, pick
   const toMap = (clientX: number, clientY: number) => {
@@ -192,10 +204,12 @@ export function ExploreMap() {
           <label className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/60">Genus
             <select value={genus} onChange={(e) => setGenus(e.currentTarget.value)}
               className="mt-1 block rounded-xl border border-line bg-white px-3 py-2 text-sm normal-case tracking-normal text-ink">
-              {Object.entries(data.genera).map(([name, v]) => <option key={name} value={name}>{name} · {v.reliability.label.toLowerCase()}</option>)}
+              {Object.entries(data.genera).map(([name, v]) => (
+                <option key={name} value={name}>{name} · {v.months ? "records, coverage, suitability" : "records and coverage only"}</option>
+              ))}
             </select></label>
           <div role="radiogroup" aria-label="Map layer" className="flex flex-wrap gap-1 rounded-2xl bg-sand p-1">
-            {LAYERS.map((l) => (
+            {LAYERS.filter((l) => !l.needsModel || hasModel).map((l) => (
               <button key={l.id} type="button" role="radio" aria-checked={layer === l.id} onClick={() => setLayer(l.id)}
                 className={`rounded-xl px-3 py-1.5 text-sm ${layer === l.id ? "bg-white font-semibold text-forest shadow-sm" : "text-ink/70 hover:text-ink"}`}>
                 {l.label}</button>
@@ -230,6 +244,12 @@ export function ExploreMap() {
               if (e.key === "+" || e.key === "=") zoomBy(0.7);
               if (e.key === "-") zoomBy(1.4);
             }}>
+            <defs>
+              <pattern id="hatch" width={cw / 2} height={cw / 2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width={cw / 2} height={cw / 2} fill="#F3F0E8" />
+                <line x1="0" y1="0" x2="0" y2={cw / 2} stroke="#B9B2A2" strokeWidth={cw / 10} />
+              </pattern>
+            </defs>
             {data.cells.map((c, i) => {
               const f = fill(i);
               return <rect key={i} x={proj.x(c[1]) - cw / 2} y={proj.y(c[0]) - ch / 2} width={cw + 0.3} height={ch + 0.3} fill={f.color} opacity={f.opacity} />;
@@ -263,17 +283,27 @@ export function ExploreMap() {
             {layer === "score" && <Legend stops={SCORE} left="less similar" right="more similar" />}
             {layer === "spread" && <Legend stops={SPREAD} left="models agree" right="models disagree" />}
             {layer === "records" && <Legend stops={RECORDS} left={`1 month with ${genus}`} right="60+" />}
-            {layer === "gaps" && (reliable
-              ? <p><span className="mr-1 inline-block h-2.5 w-2.5 bg-terracotta" />{gapCount} cells: top 20% suitability, no {genus} record, no extrapolation
-                  <span className="ml-2 mr-1 inline-block h-2.5 w-2.5 bg-sage" />has records</p>
-              : <p>Shown only for a model that passed its checks. Choose <b>Aedes</b>.</p>)}
+            {(layer === "priority" || layer === "coverage") && (
+              <ul className="grid gap-1 sm:grid-cols-2">
+                {Object.entries(layer === "priority" ? PRIORITY_STYLE : COVERAGE_STYLE).map(([k, s]) => (
+                  <li key={k} className="flex items-center gap-2">
+                    <svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="2"
+                      fill={s.color.startsWith("url") ? "#F3F0E8" : s.color} stroke="#B9B2A2" strokeDasharray={s.color.startsWith("url") ? "2 2" : undefined} /></svg>
+                    {s.label}{layer === "priority" && prio ? ` (${prio.counts[k] ?? 0})` : layer === "coverage" && prio ? ` (${prio.coverage_counts[k] ?? 0})` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(layer === "priority" || layer === "coverage") && !prio && <p>Loading priorities…</p>}
             {hov && <p className="mt-1 text-ink/60">{hov[0].toFixed(2)}°, {hov[1].toFixed(2)}° · {countryAt(hov[1], hov[0], countries)?.name ?? "sea / border cell"}</p>}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink/80">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={fade} onChange={(e) => setFade(e.currentTarget.checked)} className="accent-forest" />
-            Fade cells where the model extrapolates</label>
+          {(layer === "score" || layer === "spread") && (
+            <label className="flex items-center gap-2"><input type="checkbox" checked={fade} onChange={(e) => setFade(e.currentTarget.checked)} className="accent-forest" />
+              Fade cells where the model extrapolates</label>
+          )}
           <label className="flex items-center gap-2"><input type="checkbox" checked={showObs} onChange={(e) => setShowObs(e.currentTarget.checked)} className="accent-forest" />
             Photo observations with a location ({located.length})</label>
           <span className="flex items-center gap-2"><svg width="12" height="12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="#DCEBDD" stroke="#163B32" /></svg><DataBadge kind="ai" /></span>
@@ -285,8 +315,20 @@ export function ExploreMap() {
               className={`rounded-full border px-3 py-1 text-sm ${c.code === code ? "border-forest bg-forest text-paper" : "border-line bg-white text-ink hover:border-forest"}`}>{c.name}</button>
           ))}
         </div>
-        {g.reliability.level !== "supported" && (
-          <p className="rounded-2xl bg-terracotta/10 px-4 py-3 text-sm leading-6 text-[#8a4a30]"><b>{genus} map: {g.reliability.label.toLowerCase()}.</b> {g.reliability.reasons.join(" ")}</p>
+        {g.maps_withheld && (
+          <p className="rounded-2xl bg-sand px-4 py-3 text-sm leading-6 text-ink/80">{g.maps_withheld} For {genus}, priorities use
+            records and coverage only.</p>
+        )}
+        {layer === "priority" && prio && (
+          <p className="rounded-2xl border border-line bg-white px-4 py-3 text-sm leading-6 text-ink/80">
+            <b>What the priority means.</b> {prio.meaning} Coverage is shown as its own layer: in testing, adding it to the
+            score made the ranking worse, so it is not part of the score.{" "}
+            {prio.evaluation?.status === "evaluated" ? <>Tested on {prio.evaluation.label_window?.join("–")}: the top 10% of cells held{" "}
+              {Math.round(100 * (prio.evaluation.found_top10 ?? 0))}% of the cells where {genus} was first reported (random: 10%); PR-AUC{" "}
+              {prio.evaluation.pr_auc} vs {prio.evaluation.random_pr_auc} for random. Among cells people kept surveying the gain is small
+              ({prio.evaluation.surveyed_pr_auc} vs {prio.evaluation.surveyed_random}).</>
+              : prio.evaluation ? <>Not tested for {genus}: {prio.evaluation.reason}.</> : null}
+          </p>
         )}
         <DataKey />
       </div>
@@ -297,11 +339,37 @@ export function ExploreMap() {
             country={countryAt(sel[1], sel[0], countries)?.name ?? null} records={recordsByCell.get(cellKey(sel[0], sel[1])) ?? null}
             drivers={context?.drivers[genus] ?? []} onClose={() => setSelected(null)} />
         ) : (
+          <div className="space-y-4">
+          {ranked.length > 0 && (
+            <div className="rounded-3xl border border-line bg-white p-5">
+              <p className="font-semibold text-ink">Where to look next for {genus}</p>
+              <p className="mt-1 text-xs leading-5 text-ink/60">Highest investigation priorities ({ranked.filter((c) => c.category === "high").length} high).
+                Relative ranks, not risk levels. Click one to see its evidence.</p>
+              <ol className="mt-3 max-h-80 space-y-1 overflow-auto pr-1">
+                {ranked.slice(0, 25).map((c) => {
+                  const index = data.cells.findIndex((x) => cellKey(x[0], x[1]) === cellKey(c.lat, c.lon));
+                  return (
+                    <li key={c.cell}>
+                      <button type="button" onClick={() => setSelected(index >= 0 ? index : null)}
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-paper">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: PRIORITY_STYLE[c.category].color }} />
+                          #{c.rank} · {countryAt(c.lon, c.lat, countries)?.name ?? "coast"} {c.lat.toFixed(2)}°, {c.lon.toFixed(2)}°
+                        </span>
+                        <span className="text-xs text-ink/60">{c.nearby_cells}/8 nearby</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
           <div className="rounded-3xl border border-dashed border-line bg-white/60 p-6 leading-7 text-ink/70">
             <p className="font-semibold text-ink">Select a place</p>
             <p className="mt-2">Click any square on the map to see its GBIF records, the model&apos;s estimate for {MONTHS[month - 1]},
               recent NASA POWER weather and a plain explanation of why conditions may or may not suit mosquitoes.</p>
             <p className="mt-3 text-sm">Drag to move, scroll or +/− to zoom, arrow keys when the map is focused.</p>
+          </div>
           </div>
         )}
       </div>

@@ -4,8 +4,14 @@ import { useEffect, useState } from "react";
 import { DataBadge } from "@/components/DataBadge";
 import { API_URL } from "@/lib/api";
 import {
-  CellRecords, Driver, GenusResult, MONTH_NAMES, MONTHS, Weather, WeatherWindow,
+  CellEvidence, CellRecords, COVERAGE_STYLE, Driver, GenusResult, MONTH_NAMES, MONTHS, PRIORITY_STYLE, Weather,
+  WeatherWindow,
 } from "@/lib/suitability";
+
+const cellIdOf = (lat: number, lon: number) => `0.5:${Math.floor((lat + 90) / 0.5)}:${Math.floor((lon + 180) / 0.5)}`;
+const INDICATOR_NAMES: Record<string, string> = {
+  nearby_evidence: "Nearby evidence", coverage_gap: "Coverage gap", suitability: "Environmental suitability",
+};
 
 interface Props {
   lat: number;
@@ -27,6 +33,17 @@ const day = (d: string) => `${d.slice(6, 8)}/${d.slice(4, 6)}/${d.slice(0, 4)}`;
 export function EnvironmentPanel({ lat, lon, index, country, genus, month, result, records, drivers, onClose }: Props) {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [evidence, setEvidence] = useState<CellEvidence | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setEvidence(null);
+    fetch(`${API_URL}/api/surveillance/cells/${cellIdOf(lat, lon)}?genus=${genus}`)
+      .then((r) => (r.ok ? (r.json() as Promise<CellEvidence>) : null))
+      .then((e) => !cancelled && setEvidence(e))
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [lat, lon, genus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,13 +58,14 @@ export function EnvironmentPanel({ lat, lon, index, country, genus, month, resul
     return () => { cancelled = true; };
   }, [lat, lon]);
 
-  const layer = result.months[String(month)];
+  const hasModel = !!result.months;
+  const layer = result.months?.[String(month)];
   const score = layer?.score[index] ?? null;
   const spread = layer?.spread[index] ?? null;
   const extrapolated = layer?.extrapolated[index] ?? null;
   const all = (layer?.score ?? []).filter((v): v is number => v !== null);
   const rank = score === null ? null : Math.round((100 * all.filter((v) => v < score).length) / Math.max(1, all.length));
-  const yearly = Array.from({ length: 12 }, (_, m) => result.months[String(m + 1)]?.score[index] ?? null);
+  const yearly = Array.from({ length: 12 }, (_, m) => result.months?.[String(m + 1)]?.score[index] ?? null);
   const top = drivers.filter((d) => d.pr_auc_drop > 0).slice(0, 3);
   const genusRecords = records ? (records as unknown as Record<string, number>)[genus] : 0;
   const reliable = result.reliability.level === "supported";
@@ -64,7 +82,73 @@ export function EnvironmentPanel({ lat, lon, index, country, genus, month, resul
         <button type="button" onClick={onClose} className="rounded-full border border-line px-3 py-1 text-sm" aria-label="Close panel">✕</button>
       </div>
 
+      {/* --------------------------------------------------------------- surveillance priority */}
+      <section>
+        <h3 className="font-semibold text-ink">{genus} surveillance priority</h3>
+        {!evidence ? <p className="mt-2 text-sm text-ink/50">Loading…</p> : (
+          <>
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              <span className="rounded-full px-3 py-1 text-xs font-semibold"
+                style={{ background: PRIORITY_STYLE[evidence.category].color.startsWith("url") ? "#EEEBE2" : PRIORITY_STYLE[evidence.category].color,
+                  color: ["high", "known_recent_presence"].includes(evidence.category) ? "#F6F5EF" : "#252D29" }}>
+                {PRIORITY_STYLE[evidence.category].label}</span>
+              {evidence.rank !== null && <span className="text-ink/60">rank {evidence.rank} of {evidence.ranked_cells}, score {evidence.score.toFixed(2)}</span>}
+            </p>
+            {evidence.rank !== null && (
+              <div className="mt-3 space-y-1" aria-label="What the score is made of">
+                {Object.entries(evidence.weights).map(([k, w]) => (
+                  <div key={k} className="grid grid-cols-[9.5rem_1fr_3rem] items-center gap-2 text-xs">
+                    <span className={w > 0 ? "text-ink" : "text-ink/40"}>{INDICATOR_NAMES[k]}{w > 0 ? "" : " (not in score)"}</span>
+                    <span className="h-1.5 rounded-full bg-sand"><span className="block h-1.5 rounded-full bg-forest"
+                      style={{ width: `${Math.round(100 * (evidence.indicators[k] ?? 0))}%`, opacity: w > 0 ? 1 : 0.3 }} /></span>
+                    <span className="text-right tabular-nums text-ink/60">{evidence.indicators[k] === null ? "–" : evidence.indicators[k]!.toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-ink/80">
+              {evidence.reasons.map((r) => <li key={r}>{r}</li>)}
+            </ul>
+            {evidence.warnings.length > 0 && (
+              <ul className="mt-2 space-y-1 text-xs leading-5 text-[#8a4a30]">
+                {evidence.warnings.map((w) => <li key={w}>⚠ {w}</li>)}
+              </ul>
+            )}
+            <p className="mt-2 flex items-center gap-2 text-xs text-ink/60">
+              <svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" stroke="#B9B2A2"
+                fill={COVERAGE_STYLE[evidence.coverage].color.startsWith("url") ? "#F3F0E8" : COVERAGE_STYLE[evidence.coverage].color} /></svg>
+              Coverage: {COVERAGE_STYLE[evidence.coverage].label}</p>
+            {evidence.verification_needed.length > 0 && (
+              <div className="mt-3 rounded-xl bg-mint/60 p-3 text-xs leading-5 text-forest">
+                <p className="font-semibold">{evidence.verification_needed.length} unverified AI observation(s): verification needed</p>
+                <p>They are not counted as evidence and do not change the score. Experts review them in the Expert portal.</p>
+                {evidence.verification_needed.map((v, k) => (
+                  <p key={k} className="mt-1">AI suggestion: V2 {v.ai_genus_v2 ?? "–"}, V1 {v.ai_genus_v1 ?? "–"}
+                    {v.escalation.length > 0 ? ` · check first: ${v.escalation.join("; ")}` : ""}</p>
+                ))}
+              </div>
+            )}
+            {evidence.field_visits.length > 0 && (
+              <div className="mt-3 rounded-xl bg-paper p-3 text-xs leading-5 text-ink/80">
+                <p className="font-semibold text-ink">Field visits here</p>
+                {evidence.field_visits.map((v) => (
+                  <p key={v.investigation_id}>{v.genus} · {v.status.replaceAll("_", " ")}
+                    {v.findings.map((f) => ` · ${f.visit_date}: ${f.outcome.replaceAll("_", " ")}${f.genus_reported ? ` (${f.genus_reported})` : ""}`).join("")}</p>
+                ))}
+                <p className="text-ink/50">&quot;None found&quot; means surveillance was done, not that mosquitoes are absent.</p>
+              </div>
+            )}
+            <a href={`/investigations?cell=${encodeURIComponent(evidence.cell)}&genus=${genus}`}
+              className="mt-3 inline-flex rounded-full bg-forest px-4 py-2 text-xs font-semibold text-paper">Plan a field visit here</a>
+            <p className="mt-2 text-[11px] text-ink/40">Records up to {evidence.as_of_year} · inputs {evidence.inputs_hash}</p>
+          </>
+        )}
+      </section>
+
       {/* --------------------------------------------------------------- model estimate */}
+      {!hasModel ? (
+        <p className="rounded-xl bg-sand px-3 py-2 text-xs leading-5 text-ink/70">{result.maps_withheld}</p>
+      ) : (
       <section>
         <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-ink">{genus} suitability in {MONTH_NAMES[month - 1]}</h3><DataBadge kind="model" /></div>
         {score === null ? <p className="mt-2 text-sm text-ink/60">No estimate here (climate data missing for this cell).</p> : (
@@ -92,11 +176,13 @@ export function EnvironmentPanel({ lat, lon, index, country, genus, month, resul
         )}
       </section>
 
+)}
+
       {/* --------------------------------------------------------------- why */}
       <section>
-        <h3 className="font-semibold text-ink">Why might this area be suitable for mosquito activity?</h3>
+        <h3 className="font-semibold text-ink">{hasModel ? "Why might this area be suitable for mosquito activity?" : "Environmental context"}</h3>
         <ul className="mt-3 space-y-3 text-sm leading-6 text-ink/80">
-          {score !== null && (
+          {hasModel && score !== null && (
             <li className="flex flex-col gap-1"><span><DataBadge kind="model" /></span>
               <span>{rank !== null && rank >= 66 ? "The model rates this place among the more suitable cells for this month."
                 : rank !== null && rank <= 33 ? "The model rates this place among the less suitable cells for this month."

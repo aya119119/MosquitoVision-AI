@@ -18,6 +18,6 @@ python-multipart==0.0.22
 python-dotenv==1.2.1
 # Duplicate verification (datasets/verify.py)
 opencv-python-headless==4.13.0.92
-# Optional detector in the app: pip install -e ".[detection]"  (ultralytics==8.4.210, AGPL-3.0)
-# Later phases (pinned when first used and tested): timm, ultralytics, segmentation-models-pytorch, grad-cam,
-# albumentations, geopandas, xgboost, folium, plotly
+# Detector in the app (AGPL-3.0); the version it was trained with
+ultralytics==8.4.210
+# Environmental pipeline (notebook 03): xgboost==3.0.5

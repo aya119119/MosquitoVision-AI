@@ -66,7 +66,7 @@ export default function ResultsPage() {
               <figure key={f.id} className="mt-4">
                 <a href={`${API_URL}/api/results/figure/${f.id}`} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element -- report figure served by the local API */}
-                  <img src={`${API_URL}/api/results/figure/${f.id}`} alt={f.caption} loading="lazy" className="w-full rounded-xl border border-line" /></a>
+                  <img src={`${API_URL}/api/results/figure/${f.id}`} alt={f.caption} loading="lazy" className="h-72 w-full rounded-xl border border-line bg-white object-cover object-top" /></a>
                 <figcaption className="mt-1 text-xs text-ink/60">{f.caption} (click to enlarge)</figcaption>
               </figure>
             ))}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { PriorityPanel } from "@/components/PriorityPanel";
 import { API_URL, apiRequest, Prediction, Summary } from "@/lib/api";
 
 const empty: Summary = { observations: 0, ai_predictions: 0, expert_verifications: 0, pending_expert_review: 0 };
@@ -11,23 +12,25 @@ const PILLARS = [
     href: "/analyse", action: "Analyse a photo" },
   { word: "Understand", title: "Read the environment", text: "Pick a place on the map: GBIF records, recent NASA POWER weather and why conditions may suit mosquitoes.",
     href: "/explore", action: "Explore the map" },
-  { word: "Anticipate", title: "Find surveillance gaps", text: "Places the best-supported model rates highly but where no mosquito has been recorded yet.",
-    href: "/explore?layer=gaps", action: "Show possible gaps" },
+  { word: "Anticipate", title: "Prioritise surveillance", text: "Where to look next for each genus, why, and how well that ranking anticipated past first reports.",
+    href: "/explore?layer=priority", action: "Show priorities" },
 ];
 
 export default function DashboardPage() {
   const [summary, setSummary] = useState<Summary>(empty);
   const [recent, setRecent] = useState<Prediction[]>([]);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [hidden, setHidden] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       const [counts, observations] = await Promise.all([
         apiRequest<Summary>("/api/summary"),
-        apiRequest<{ items: Prediction[] }>("/api/observations"),
+        apiRequest<{ items: Prediction[]; public_mode?: boolean }>("/api/observations"),
       ]);
       setSummary(counts);
       setRecent(observations.items.slice(0, 6));
+      setHidden(!!observations.public_mode);
       setConnected(true);
     } catch {
       setConnected(false);
@@ -50,7 +53,9 @@ export default function DashboardPage() {
         </p>
       </section>
 
-      <section className="grid gap-px overflow-hidden rounded-3xl border border-line bg-line md:grid-cols-3" aria-label="What you can do">
+      <PriorityPanel />
+
+      <section className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-line bg-line md:grid-cols-3" aria-label="What you can do">
         {PILLARS.map((p) => (
           <Link key={p.word} href={p.href} className="group bg-paper p-7 transition hover:bg-white">
             <p className="font-display text-3xl text-forest">{p.word}</p>
@@ -84,8 +89,8 @@ export default function DashboardPage() {
         </div>
         {recent.length === 0 ? (
           <p className="mt-5 rounded-2xl border border-dashed border-line bg-white/70 p-6 text-ink/60">
-            No observations saved yet. Analyse a photo (or a demo photo) to create one; it stays unverified until an
-            expert records a decision.</p>
+            {hidden ? "On the public demo, visitors' photos are private, so none are listed here. Analyse a photo (or a demo photo) to see the full analysis."
+              : "No observations saved yet. Analyse a photo (or a demo photo) to create one; it stays unverified until an expert records a decision."}</p>
         ) : (
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recent.map((item) => (

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnalysisResult, Demo, UploadResult } from "@/components/AnalysisResult";
-import { apiRequest } from "@/lib/api";
+import { API_URL, apiRequest } from "@/lib/api";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX = 5 * 1024 * 1024;
@@ -22,9 +22,11 @@ export function VisualAnalysis({ onSaved }: { onSaved?: () => void }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState<UploadResult | null>(null);
   const [resultDemo, setResultDemo] = useState<Demo | null>(null);
+  const [publicMode, setPublicMode] = useState(false);
 
   useEffect(() => {
     fetch("/demo/demos.json").then((r) => (r.ok ? r.json() : [])).then(setDemos).catch(() => setDemos([]));
+    fetch(`${API_URL}/api/health`).then((r) => r.json()).then((h: { public_mode?: boolean }) => setPublicMode(!!h.public_mode)).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -136,6 +138,9 @@ export function VisualAnalysis({ onSaved }: { onSaved?: () => void }) {
           </div>
         )}
 
+        {publicMode ? (
+          <p className="text-sm leading-6 text-ink/60">Public demo: your photo is analysed and kept only under a random ID; it is not listed for other visitors and no location is stored.</p>
+        ) : (<>
         <label className="flex items-start gap-3 text-sm leading-6 text-ink/70">
           <input className="mt-1 h-4 w-4 accent-forest" type="checkbox" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} />
           <span>Save an approximate location with this photo (optional; rounded to two decimals).</span>
@@ -151,6 +156,7 @@ export function VisualAnalysis({ onSaved }: { onSaved?: () => void }) {
             ))}
           </div>
         )}
+        </>)}
         {error && <p role="alert" className="rounded-xl bg-terracotta/10 px-4 py-3 text-sm text-[#8a4a30]">{error}</p>}
         <button type="button" onClick={() => void analyse()} disabled={!file || busy}
           className="w-full rounded-full bg-forest px-6 py-3 font-semibold text-paper transition hover:bg-evergreen disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">

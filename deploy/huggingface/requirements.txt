@@ -1,0 +1,12 @@
+# torch and torchvision (CPU builds) are installed first by the Dockerfile
+pillow==12.3.0
+numpy==2.3.3
+scipy==1.16.2
+pandas==2.3.3
+pyyaml==6.0.3
+requests==2.32.5
+fastapi==0.135.2
+uvicorn==0.42.0
+python-multipart==0.0.22
+opencv-python-headless==4.13.0.92
+ultralytics==8.4.210

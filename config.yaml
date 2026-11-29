@@ -121,3 +121,39 @@ prediction:
   countries_geojson_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
   land_geojson_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_land.geojson
   natural_earth_codes: {MA: MAR, DZ: DZA, TN: TUN, ES: ESP, PT: PRT, FR: FRA, IT: ITA}
+
+surveillance:
+  # Phase 1 surveillance prioritisation (core/mosquitovision/surveillance). Every number below is an ASSUMPTION
+  # chosen before the evaluation was run, not a validated value. See docs/SURVEILLANCE_PRIORITISATION.md.
+  units_csv: reports/environmental_evaluation/suitability_v1/units.csv     # GBIF records per cell-month (read only)
+  cells_json: reports/environmental_evaluation/suitability_v1/suitability.json  # study cells (read only)
+  as_of_year: 2025                 # last year of records used for the live priorities
+  recent_years: 5                  # a genus record in the last 5 years (2021-2025) = "recent records"
+  half_life_years: 3               # weight of an old neighbouring record halves every 3 years
+  weights:                         # untested defaults; the evaluation reports sensitivity to them
+    nearby_evidence: 1.0           # recency-weighted records of the genus in the 8 neighbouring cells
+    coverage_gap: 0.0              # was 1.0. Set to 0 by the pre-stated decision rule below: in the development
+                                   # period (labels 2018-2020) adding it made the ranking worse than nearby evidence
+                                   # alone (Aedes and Culex). Coverage is shown as a separate layer and flag instead.
+    suitability: 0.0               # Aedes only. 0 until tested: rule fixed 2026-11-29, before notebook 06 is run:
+                                   # set to 1.0 only if, with suitability_eval_2020, "engine_with_suitability" has a
+                                   # higher PR-AUC than the engine without it (all candidates) and the 95 % interval
+                                   # of the difference excludes 0. Until then suitability is shown as context only.
+  suitability_genera: [Aedes]      # no suitability is used or shown for genera whose model failed its checks
+  extrapolation_limit: 0.2         # share of weather values outside the training range above which suitability is ignored
+  high_share: 0.10                 # top 10 % of rankable cells = high priority (relative, not a risk level)
+  moderate_share: 0.20             # next 20 % = moderate
+  evaluation:
+    cutoff_year: 2020              # every input uses records up to this year only
+    label_window: [2021, 2023]     # label: first record of the genus in a cell in these years
+                                   # (2024-2025 excluded: GBIF reporting delay makes them incomplete)
+    development:                   # earlier period for design decisions, so the test period stays for reporting
+      cutoff_year: 2017
+      label_window: [2018, 2020]
+    # Decision rule fixed before the development run (2026-11-29): coverage_gap stays in the score only if, in the
+    # development period, the engine's PR-AUC is at least that of nearby-evidence-only for Aedes AND Culex
+    # (all candidates). Otherwise its weight becomes 0 and coverage is shown as a separate layer and flag.
+    min_positives: 30              # fewer new cells than this: the genus is reported as "not evaluated"
+    bootstrap: 1000
+    sensitivity_draws: 200         # weights multiplied by random factors in [0.5, 1.5]
+    seed: 42

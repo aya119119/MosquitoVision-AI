@@ -135,8 +135,11 @@ def classifier() -> Optional[Dict[str, Any]]:
     readme = root() / "reports/visual_evaluation/classifier_v2/README.txt"
     quick = readme.is_file() and "Quick baseline" in readme.read_text(encoding="utf-8")
     names = {"ma": "Mosquito Alert", "mv": "3,000-image dataset"}
-    numbers = [{"label": f"Trained on {names.get(r['trained_on'], r['trained_on'])}, tested on {r['tested_on']} "
-                         f"({r['n']} photos)",
+    tests = {"ma_test": "Mosquito Alert test crops", "mv_test": "3,000-image test photos",
+             "mv_all_external": "the 3,000-image dataset (never trained on)",
+             "ma_all_external": "Mosquito Alert (never trained on)"}
+    numbers = [{"label": f"Trained on {names.get(r['trained_on'], r['trained_on'])}, tested on "
+                         f"{tests.get(r['tested_on'], r['tested_on'])} ({r['n']})",
                 "value": f"balanced accuracy {_pct(r['balanced_accuracy'])}, macro-F1 {float(r['macro_f1']):.3f}"}
                for r in rows if r.get("tested_on", "").endswith(("test", "external"))]
     genus = _csv("reports/visual_evaluation/classifier_v2/per_genus.csv") or []
@@ -144,12 +147,13 @@ def classifier() -> Optional[Dict[str, Any]]:
         if g["trained_on"] == "ma" and g["tested_on"] == "ma_test":
             numbers.append({"label": f"Recall for {g['genus']} on Mosquito Alert test crops ({g['n']} crops)",
                             "value": f"{_pct(g['recall'])} (95% interval {g['wilson95'].strip('[]').replace(', ', '–')})"})
-    caveats = ["High scores inside one dataset fall to about chance-level agreement on the other dataset: each model "
-               "learnt much of its own dataset's photo style.",
+    caveats = ["Scores inside one dataset drop sharply on the other dataset (accuracy about 46-49 %, chance 33 %): "
+               "each model learnt much of its own dataset's photo style.",
                "Splits keep verified copies of a photo together. Used on the Analyse page as 'Classifier V2'."]
     if quick:
         caveats.insert(0, "Quick baseline: frozen ImageNet ConvNeXt-Tiny with a linear classifier, one run. Not "
-                          "fine-tuned; no fusion model, seed repeats, calibration or Grad-CAM yet.")
+                          "fine-tuned; no fusion model, seed repeats or calibration yet. Grad-CAM is computed for "
+                          "every photo on the Analyse page.")
     return {"numbers": numbers, "figures": figures("classifier_ma", "classifier_mv"), "caveats": caveats}
 
 
@@ -182,6 +186,35 @@ def suitability() -> Optional[Dict[str, Any]]:
         "Few records south of 30°N: colours there are extrapolation."]}
 
 
+def surveillance_priority() -> Optional[Dict[str, Any]]:
+    r = _json("reports/surveillance_evaluation/priority_v1/evaluation.json")
+    if r is None:
+        return None
+    numbers = []
+    for genus, v in r["genera"].items():
+        b = (v.get("universes") or {}).get("all_candidates", {})
+        if v["status"] != "evaluated" or "metrics" not in b:
+            numbers.append({"label": f"{genus}", "value": "not evaluated: " + v.get("reason", b.get("note", ""))})
+            continue
+        m, w = b["metrics"], v["label_window"]
+        numbers.append({"label": f"{genus}: first reports in {w[0]}-{w[1]} among the top 10 % of cells "
+                                 f"({b['positives']} of {b['cells']} cells were new)",
+                        "value": f"{_pct(m['engine']['found_top10'])} (random 10 %); PR-AUC {m['engine']['ap']:.3f} vs "
+                                 f"{m['random']['ap']:.3f}"})
+        s = v["universes"].get("surveyed_before_and_during", {})
+        if "metrics" in s:
+            numbers.append({"label": f"{genus}, only cells surveyed before and during ({s['cells']})",
+                            "value": f"PR-AUC {s['metrics']['engine']['ap']:.3f} vs random {s['metrics']['random']['ap']:.3f}"})
+    caveats = ["Records follow observers: the test measures where the genus was REPORTED next, not where it appeared.",
+               "Coverage gap alone ranked worse than random, and adding it lowered the score's performance in the "
+               "development period (2018-2020), so by a rule fixed beforehand it is shown as a separate layer only.",
+               "Suitability is shown as context but is not in the score until notebook 06 tests it "
+               "(suitability_eval_2020, trained on records up to 2020).",
+               "Regional (0.5 degree, about 50 km) priorities, not trap locations. No platform observation is "
+               "expert-verified yet."]
+    return {"numbers": numbers, "caveats": caveats}
+
+
 def experts() -> Optional[Dict[str, Any]]:
     from . import store
 
@@ -210,5 +243,8 @@ def results() -> Dict[str, Any]:
         section("suitability", "Environmental suitability",
                 "reports/environmental_evaluation/suitability_v1/suitability.json", suitability,
                 "Waiting for notebook 03."),
+        section("surveillance", "Surveillance prioritisation (Phase 1)",
+                "reports/surveillance_evaluation/priority_v1/evaluation.json", surveillance_priority,
+                "Run python -m mosquitovision.surveillance.evaluate."),
         section("experts", "Expert verification", "local database", experts, ""),
     ]}

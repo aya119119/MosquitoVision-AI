@@ -21,6 +21,8 @@ from . import store
 from .masks import router as masks_router
 from .results import router as results_router
 from .explore import router as explore_router
+from .surveillance import router as surveillance_router
+from .investigations import initialize as init_investigations, router as investigations_router
 
 ALLOWED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -40,9 +42,24 @@ class VerificationRequest(BaseModel):
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(application: FastAPI):
     store.initialize()
+    init_investigations()
+    if os.environ.get("MV_PRELOAD") == "1":      # on a server: load the models now, so no visitor waits a minute
+        _preload(application)
     yield
+
+
+def _preload(application: FastAPI) -> None:
+    from mosquitovision.classification.v1_baseline import MosquitoClassifier
+    from mosquitovision.detection import yolo
+
+    from .vision import SecondStage
+
+    application.state.classifier = MosquitoClassifier()
+    application.state.detector = yolo.MosquitoDetector() if yolo.is_available() else None
+    if os.environ.get("MV_SECOND_STAGE", "1") != "0":
+        application.state.second_stage = SecondStage()
 
 
 app = FastAPI(
@@ -169,9 +186,17 @@ def _validate_image(contents: bytes, filename: str) -> str:
         raise HTTPException(status_code=400, detail="The uploaded image is invalid.") from exc
 
 
+def public_mode() -> bool:
+    """MV_PUBLIC_MODE=1 on an internet deployment: visitors cannot list other people's photos, and no location is
+    stored. A photo stays reachable only by its random ID, which only its uploader receives."""
+    return os.environ.get("MV_PUBLIC_MODE", "0") == "1"
+
+
 def _coordinates(
     consent: bool, latitude: Optional[float], longitude: Optional[float]
 ) -> tuple[Optional[float], Optional[float]]:
+    if consent and public_mode():
+        raise HTTPException(status_code=400, detail="Location storage is switched off on the public demo.")
     if not consent:
         if latitude is not None or longitude is not None:
             raise HTTPException(
@@ -211,12 +236,15 @@ def health() -> Dict[str, Any]:
         "model": "Baseline V1",
         "model_available": config_exists and weight_file_exists,
         "prediction_status": "AI-generated, not expert-verified",
+        "public_mode": public_mode(),
     }
 
 
 app.include_router(masks_router)
 app.include_router(results_router)
 app.include_router(explore_router)
+app.include_router(surveillance_router)
+app.include_router(investigations_router)
 
 
 def suitability_path() -> Path:
@@ -238,7 +266,16 @@ def suitability() -> Dict[str, Any]:
     if not path.is_file():
         raise HTTPException(status_code=404, detail="No suitability results yet. Run notebook 03 and unzip its "
                                                     "results into reports/environmental_evaluation/suitability_v1/.")
-    return annotate(json.loads(path.read_text(encoding="utf-8")))
+    payload = annotate(json.loads(path.read_text(encoding="utf-8")))
+    from mosquitovision.utils.config import load_config
+
+    allowed = load_config()["surveillance"]["suitability_genera"]
+    for genus, result in payload.get("genera", {}).items():     # maps of models that failed their checks are withheld
+        if genus not in allowed:
+            result.pop("months", None)
+            result["maps_withheld"] = (f"The {genus} suitability model did not pass its checks, so its maps are not "
+                                       "shown. Its validation numbers stay on the Results page.")
+    return payload
 
 
 @app.get("/api/summary")
@@ -311,8 +348,15 @@ async def create_observation(
 
 
 @app.get("/api/observations")
-def observations() -> Dict[str, Any]:
-    """List saved observations with AI predictions and any distinct expert decision."""
+def observations(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    """List saved observations with AI predictions and any distinct expert decision.
+
+    In public mode only a configured expert may list them; everyone else gets an empty list."""
+    if public_mode():
+        try:
+            require_expert(authorization)
+        except HTTPException:
+            return {"items": [], "public_mode": True}
     return {"items": store.list_predictions()}
 
 

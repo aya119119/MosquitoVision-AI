@@ -7,8 +7,9 @@ export interface ValidationRow {
 }
 export interface Reliability { level: "supported" | "weak" | "not_reliable"; label: string; reasons: string[] }
 export interface GenusResult {
-  model: string; months: Record<string, MonthLayer>; validation: ValidationRow[];
+  model: string; months?: Record<string, MonthLayer>; validation: ValidationRow[];
   background_sensitivity_rank_correlation: number | null; reliability: Reliability;
+  maps_withheld?: string; // set by the API for models that failed their checks: no map is shown
 }
 export interface SuitabilityData {
   info: Record<string, string | number>;
@@ -51,3 +52,45 @@ export function ramp(stops: string[], t: number): string {
   const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k);
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 }
+
+// ------------------------------------------------------------------------------------------- surveillance (Phase 1)
+export type PriorityCategory = "high" | "moderate" | "low" | "known_recent_presence" | "insufficient_information";
+export type CoverageCategory = "recent_records" | "older_records_only" | "genus_not_recorded" | "no_records";
+export interface PriorityCell {
+  cell: string; lat: number; lon: number; category: PriorityCategory; score: number; rank: number | null;
+  coverage: CoverageCategory; coverage_gap: number; effort_cell_months: number; genus_cell_months: number;
+  genus_last_year: number | null; nearby_cells: number; verification_needed: number;
+}
+export interface PriorityEvaluation {
+  status: "evaluated" | "not_evaluated"; reason?: string; cutoff_year?: number; label_window?: number[];
+  positives?: number; cells?: number; pr_auc?: number; random_pr_auc?: number; found_top10?: number;
+  surveyed_pr_auc?: number; surveyed_random?: number; suitability_used?: boolean;
+}
+export interface Priorities {
+  genus: string; as_of_year: number; weights: Record<string, number>; suitability_used: boolean; inputs_hash: string;
+  cells: PriorityCell[]; counts: Record<string, number>; coverage_counts: Record<string, number>;
+  evaluation: PriorityEvaluation | null; meaning: string; platform: { confirmed_records: number; unverified_located: number };
+}
+export interface CellEvidence {
+  cell: string; category: PriorityCategory; score: number; rank: number | null; ranked_cells: number;
+  coverage: CoverageCategory; coverage_text: string; indicators: Record<string, number | null>;
+  contributions: Record<string, number>; weights: Record<string, number>; reasons: string[]; warnings: string[];
+  history: { year: number; cell_months: number; genus_cell_months: number; records: number; sources: string[] }[];
+  verification_needed: { ai_genus_v1: string | null; ai_genus_v2: string | null; escalation: string[] }[];
+  inputs_hash: string; as_of_year: number;
+  field_visits: { investigation_id: string; status: string; genus: string;
+    findings: { visit_date: string; outcome: string; genus_reported: string | null }[] }[];
+}
+export const PRIORITY_STYLE: Record<PriorityCategory, { label: string; color: string }> = {
+  high: { label: "High priority for investigation", color: "#C87958" },
+  moderate: { label: "Moderate priority", color: "#E8BC9C" },
+  low: { label: "Low priority", color: "#F1EEE4" },
+  known_recent_presence: { label: "Recently recorded (monitor)", color: "#2F6B55" },
+  insufficient_information: { label: "Insufficient information", color: "url(#hatch)" },
+};
+export const COVERAGE_STYLE: Record<CoverageCategory, { label: string; color: string }> = {
+  recent_records: { label: "Recorded recently", color: "#163B32" },
+  older_records_only: { label: "Recorded, but not recently", color: "#7FA38A" },
+  genus_not_recorded: { label: "Other mosquitoes recorded, not this genus", color: "#DCEBDD" },
+  no_records: { label: "No mosquito record at all (unknown, not absent)", color: "url(#hatch)" },
+};

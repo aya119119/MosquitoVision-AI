@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 const primary = [
   { href: "/explore", label: "Explore" },
   { href: "/analyse", label: "Analyse" },
+  { href: "/investigations", label: "Investigations" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/results", label: "Results" },
 ];

@@ -10,7 +10,7 @@
 It does **not** predict disease, outbreaks, infection, confirmed presence or mosquito density.
 
 Read first: `docs/PROJECT_VISION.md` (the vision), `docs/SPEC.md` (what exists and what is next), `docs/DATASETS.md` (verified dataset and licence facts), `config.yaml`.
-The full working agreement is in `docs/COPILOT_MASTER_PROMPT.md`.
+The full working agreement is in `docs/archive/COPILOT_MASTER_PROMPT.md`.
 
 ## Hard rules
 1. **Visual AI Baseline V1 is frozen.** `core/mosquitovision/classification/v1_baseline.py` and `v1_model.py`, plus the weights in `models/vision/v1_baseline/`: never change the preprocessing (RGB → resize 128×128 Lanczos → /255, no mean/std) or the weights. `tests/test_v1_golden.py` must pass. New visual models are separate modules; V1 is their baseline.

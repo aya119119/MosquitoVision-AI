@@ -26,8 +26,8 @@ interface SuitabilityData {
   info: Record<string, string | number>;
   cell_deg: number;
   cells: [number, number, number][]; // lat, lon, sampled (1 = has GBIF records)
-  genera: Record<string, { model: string; months: Record<string, MonthLayer>; validation: ValidationRow[];
-    background_sensitivity_rank_correlation: number | null; reliability: Reliability }>;
+  genera: Record<string, { model: string; months?: Record<string, MonthLayer>; validation: ValidationRow[];
+    background_sensitivity_rank_correlation: number | null; reliability: Reliability; maps_withheld?: string }>;
   not_modelled: Record<string, string>;
   coastline: [number, number][][];
   caveats: string[];
@@ -74,7 +74,7 @@ export function SuitabilityMap() {
       .then((d) => {
         const rank = (name: string) => LEVEL_ORDER.indexOf(d.genera[name].reliability.level);
         setData(d);
-        setGenus(Object.keys(d.genera).sort((a, b) => rank(a) - rank(b))[0] ?? ""); // start on the best supported
+        setGenus(Object.keys(d.genera).filter((n) => d.genera[n].months).sort((a, b) => rank(a) - rank(b))[0] ?? "");
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -99,7 +99,7 @@ export function SuitabilityMap() {
   if (!data || !view) return <p className="mt-8 text-slate-600">Loading results…</p>;
 
   const g = data.genera[genus];
-  const values = g?.months[String(month)]?.[layer] ?? [];
+  const values = g?.months?.[String(month)]?.[layer] ?? [];
   const finite = values.filter((v): v is number => v !== null);
   const max = layer === "score" ? Math.max(0.05, ...finite) : Math.max(0.01, ...finite);
   const cellW = data.cell_deg * (view.x(1) - view.x(0)), cellH = data.cell_deg * (view.y(0) - view.y(1));
@@ -111,7 +111,7 @@ export function SuitabilityMap() {
         <label className="text-sm font-semibold text-ink">Genus
           <select className="mt-1 block rounded-xl border border-line bg-white px-3 py-2" value={genus}
             onChange={(e) => setGenus(e.currentTarget.value)}>
-            {Object.entries(data.genera).map(([name, v]) => (
+            {Object.entries(data.genera).filter(([, v]) => v.months).map(([name, v]) => (
               <option key={name} value={name}>{name} · {v.reliability.label.toLowerCase()}</option>
             ))}
           </select>
@@ -172,8 +172,8 @@ export function SuitabilityMap() {
           <span className="min-w-0 break-words">
             {hovered
               ? `${hovered[0].toFixed(2)}°, ${hovered[1].toFixed(2)}° · ${values[hover!] === null ? "no climate data"
-                : `${layer} ${values[hover!]!.toFixed(3)}`} · extrapolated ${Math.round(100 * (g.months[String(month)]
-                  .extrapolated[hover!] ?? 0))}% · ${hovered[2] ? "has GBIF records" : "no GBIF records (not sampled ≠ absent)"}`
+                : `${layer} ${values[hover!]!.toFixed(3)}`} · extrapolated ${Math.round(100 * (g.months?.[String(month)]
+                  ?.extrapolated[hover!] ?? 0))}% · ${hovered[2] ? "has GBIF records" : "no GBIF records (not sampled ≠ absent)"}`
               : "Point at a cell for its values."}
           </span>
         </div>
@@ -205,6 +205,9 @@ export function SuitabilityMap() {
         </div>
       )}
 
+      {Object.entries(data.genera).filter(([, v]) => v.maps_withheld).map(([name, v]) => (
+        <p key={name} className="rounded-2xl bg-sand px-4 py-3 text-sm leading-6 text-ink/80">{v.maps_withheld}</p>
+      ))}
       {Object.keys(data.not_modelled).length > 0 && (
         <p className="text-sm text-slate-600">
           Not modelled: {Object.entries(data.not_modelled).map(([k, v]) => `${k} (${v})`).join("; ")}.

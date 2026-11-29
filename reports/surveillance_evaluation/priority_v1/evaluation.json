@@ -1,0 +1,1630 @@
+{
+ "generated_utc": "2026-11-29T18:21:23Z",
+ "settings": {
+  "units_csv": "reports/environmental_evaluation/suitability_v1/units.csv",
+  "cells_json": "reports/environmental_evaluation/suitability_v1/suitability.json",
+  "as_of_year": 2025,
+  "recent_years": 5,
+  "half_life_years": 3,
+  "weights": {
+   "nearby_evidence": 1.0,
+   "coverage_gap": 0.0,
+   "suitability": 0.0
+  },
+  "suitability_genera": [
+   "Aedes"
+  ],
+  "extrapolation_limit": 0.2,
+  "high_share": 0.1,
+  "moderate_share": 0.2,
+  "evaluation": {
+   "cutoff_year": 2020,
+   "label_window": [
+    2021,
+    2023
+   ],
+   "development": {
+    "cutoff_year": 2017,
+    "label_window": [
+     2018,
+     2020
+    ]
+   },
+   "min_positives": 30,
+   "bootstrap": 1000,
+   "sensitivity_draws": 200,
+   "seed": 42
+  }
+ },
+ "inputs_hash": "bf5b7d6a8d1ed6ad",
+ "suitability_eval": null,
+ "genera": {
+  "Aedes": {
+   "genus": "Aedes",
+   "cutoff_year": 2020,
+   "label_window": [
+    2021,
+    2023
+   ],
+   "positives_all": 176,
+   "status": "evaluated",
+   "variants": [
+    "engine",
+    "nearby_only",
+    "coverage_gap_only",
+    "with_coverage_gap"
+   ],
+   "suitability_used": false,
+   "suitability_tested": false,
+   "universes": {
+    "all_candidates": {
+     "cells": 1591,
+     "positives": 176,
+     "prevalence": 0.11062225015713388,
+     "metrics": {
+      "engine": {
+       "ap": 0.44289067016631134,
+       "found_top5": 0.2215909090909091,
+       "found_top10": 0.48295454545454547,
+       "found_top20": 0.7586898395721925
+      },
+      "nearby_only": {
+       "ap": 0.44289067016631134,
+       "found_top5": 0.2215909090909091,
+       "found_top10": 0.48295454545454547,
+       "found_top20": 0.7586898395721925
+      },
+      "coverage_gap_only": {
+       "ap": 0.08821205141587263,
+       "found_top5": 0.03686417748917749,
+       "found_top10": 0.07326755275974027,
+       "found_top20": 0.14653510551948054
+      },
+      "with_coverage_gap": {
+       "ap": 0.3959989727373532,
+       "found_top5": 0.24431818181818182,
+       "found_top10": 0.4346590909090909,
+       "found_top20": 0.6846590909090909
+      },
+      "random": {
+       "ap": 0.11062225015713388,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.37034551764039647,
+        0.5256174520461867
+       ],
+       "found_top10": [
+        0.40435844892812106,
+        0.5447570137502772
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.37034551764039647,
+        0.5256174520461867
+       ],
+       "found_top10": [
+        0.40435844892812106,
+        0.5447570137502772
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.07495325278082804,
+        0.10178801132965816
+       ],
+       "found_top10": [
+        0.06530772008105094,
+        0.08146303032402394
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.32609563572160966,
+        0.47974512459342844
+       ],
+       "found_top10": [
+        0.3772279515043986,
+        0.5000243664717349
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.04760302324877401
+       ],
+       "ci95": [
+        -0.09097852015785032,
+        -0.005808212034319606
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 153,
+       "positives": 38,
+       "engine": 0.3371467101829539,
+       "nearby_only": 0.3371467101829539,
+       "coverage_gap_only": 0.21759681082804463,
+       "with_coverage_gap": 0.29897743406155614,
+       "random": 0.24836601307189543
+      },
+      "Iberia": {
+       "cells": 178,
+       "positives": 37,
+       "engine": 0.5678737696617904,
+       "nearby_only": 0.5678737696617904,
+       "coverage_gap_only": 0.16552283335558396,
+       "with_coverage_gap": 0.44155150194753245,
+       "random": 0.20786516853932585
+      },
+      "Italy": {
+       "cells": 68,
+       "positives": 57,
+       "engine": 0.8363019158897544,
+       "nearby_only": 0.8363019158897544,
+       "coverage_gap_only": 0.8392501693481315,
+       "with_coverage_gap": 0.8357356771521931,
+       "random": 0.8382352941176471
+      },
+      "North Africa": {
+       "cells": 1113,
+       "positives": 4,
+       "note": "too few to evaluate"
+      },
+      "coast/other": {
+       "cells": 79,
+       "positives": 40,
+       "engine": 0.6629621528010569,
+       "nearby_only": 0.6629621528010569,
+       "coverage_gap_only": 0.5461226653944944,
+       "with_coverage_gap": 0.7180145652959253,
+       "random": 0.5063291139240507
+      }
+     }
+    },
+    "surveyed_before_and_during": {
+     "cells": 108,
+     "positives": 67,
+     "prevalence": 0.6203703703703703,
+     "metrics": {
+      "engine": {
+       "ap": 0.719063639082585,
+       "found_top5": 0.05970149253731343,
+       "found_top10": 0.11940298507462686,
+       "found_top20": 0.22388059701492538
+      },
+      "nearby_only": {
+       "ap": 0.719063639082585,
+       "found_top5": 0.05970149253731343,
+       "found_top10": 0.11940298507462686,
+       "found_top20": 0.22388059701492538
+      },
+      "coverage_gap_only": {
+       "ap": 0.6579712417995514,
+       "found_top5": 0.05257801899592945,
+       "found_top10": 0.11567164179104478,
+       "found_top20": 0.23134328358208955
+      },
+      "with_coverage_gap": {
+       "ap": 0.7040626029763492,
+       "found_top5": 0.05970149253731343,
+       "found_top10": 0.11940298507462686,
+       "found_top20": 0.22388059701492538
+      },
+      "random": {
+       "ap": 0.6203703703703703,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.6140349804259418,
+        0.8385365751351954
+       ],
+       "found_top10": [
+        0.08064516129032258,
+        0.16424129353233827
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.6140349804259418,
+        0.8385365751351954
+       ],
+       "found_top10": [
+        0.08064516129032258,
+        0.16424129353233827
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.5481266232354745,
+        0.7698775841266895
+       ],
+       "found_top10": [
+        0.09648938944159179,
+        0.13427370191297036
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.5952994307993532,
+        0.831354056375612
+       ],
+       "found_top10": [
+        0.0644905273937532,
+        0.15625
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.01600609751091717
+       ],
+       "ci95": [
+        -0.06422062899850947,
+        0.03313787455092318
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 41,
+       "positives": 25,
+       "engine": 0.68004603552859,
+       "nearby_only": 0.68004603552859,
+       "coverage_gap_only": 0.6632424118457494,
+       "with_coverage_gap": 0.6919385176227282,
+       "random": 0.6097560975609756
+      },
+      "Iberia": {
+       "cells": 44,
+       "positives": 23,
+       "engine": 0.7293261994149707,
+       "nearby_only": 0.7293261994149707,
+       "coverage_gap_only": 0.5208962857027777,
+       "with_coverage_gap": 0.6539926903779344,
+       "random": 0.5227272727272727
+      },
+      "Italy": {
+       "cells": 12,
+       "positives": 11,
+       "engine": 0.9254656959202414,
+       "nearby_only": 0.9254656959202414,
+       "coverage_gap_only": 0.975068870523416,
+       "with_coverage_gap": 0.9072838777384231,
+       "random": 0.9166666666666666
+      },
+      "North Africa": {
+       "cells": 1,
+       "positives": 0,
+       "note": "too few to evaluate"
+      },
+      "coast/other": {
+       "cells": 10,
+       "positives": 8,
+       "note": "too few to evaluate"
+      }
+     }
+    }
+   },
+   "weight_sensitivity": {
+    "draws": 200,
+    "rank_correlation_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "top10_overlap_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "ap_min_median_max": [
+     0.44289067016631134,
+     0.44289067016631134,
+     0.44289067016631134
+    ]
+   }
+  },
+  "Anopheles": {
+   "genus": "Anopheles",
+   "cutoff_year": 2020,
+   "label_window": [
+    2021,
+    2023
+   ],
+   "positives_all": 26,
+   "status": "not_evaluated",
+   "reason": "only 26 cells had a first Anopheles record in 2021-2023 (minimum 30); the ranking is shown but untested"
+  },
+  "Culex": {
+   "genus": "Culex",
+   "cutoff_year": 2020,
+   "label_window": [
+    2021,
+    2023
+   ],
+   "positives_all": 233,
+   "status": "evaluated",
+   "variants": [
+    "engine",
+    "nearby_only",
+    "coverage_gap_only",
+    "with_coverage_gap"
+   ],
+   "suitability_used": false,
+   "suitability_tested": false,
+   "universes": {
+    "all_candidates": {
+     "cells": 1656,
+     "positives": 233,
+     "prevalence": 0.14070048309178743,
+     "metrics": {
+      "engine": {
+       "ap": 0.34318268811437924,
+       "found_top5": 0.18025751072961374,
+       "found_top10": 0.3197424892703863,
+       "found_top20": 0.48783977110157367
+      },
+      "nearby_only": {
+       "ap": 0.34318268811437924,
+       "found_top5": 0.18025751072961374,
+       "found_top10": 0.3197424892703863,
+       "found_top20": 0.48783977110157367
+      },
+      "coverage_gap_only": {
+       "ap": 0.10063441905208614,
+       "found_top5": 0.029685264663805434,
+       "found_top10": 0.05937052932761087,
+       "found_top20": 0.11838340486409156
+      },
+      "with_coverage_gap": {
+       "ap": 0.20355640727160018,
+       "found_top5": 0.12017167381974249,
+       "found_top10": 0.22317596566523606,
+       "found_top20": 0.37839771101573677
+      },
+      "random": {
+       "ap": 0.14070048309178743,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.2902108525575277,
+        0.41001078065665
+       ],
+       "found_top10": [
+        0.2738375943918971,
+        0.3734572784810126
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.2902108525575277,
+        0.41001078065665
+       ],
+       "found_top10": [
+        0.2738375943918971,
+        0.3734572784810126
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.0881753977252038,
+        0.11446585485153851
+       ],
+       "found_top10": [
+        0.052095275386418505,
+        0.06683867316135575
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.16355507868461808,
+        0.2553601007134358
+       ],
+       "found_top10": [
+        0.17283670033670032,
+        0.2800247933884298
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.14036748098483137
+       ],
+       "ci95": [
+        -0.18219658252322146,
+        -0.0997975090553224
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 193,
+       "positives": 33,
+       "engine": 0.22204463311314837,
+       "nearby_only": 0.22204463311314837,
+       "coverage_gap_only": 0.12340959110771815,
+       "with_coverage_gap": 0.16609697669605894,
+       "random": 0.17098445595854922
+      },
+      "Iberia": {
+       "cells": 185,
+       "positives": 79,
+       "engine": 0.5447921783447632,
+       "nearby_only": 0.5447921783447632,
+       "coverage_gap_only": 0.3805487510527513,
+       "with_coverage_gap": 0.46323693729625676,
+       "random": 0.42702702702702705
+      },
+      "Italy": {
+       "cells": 91,
+       "positives": 66,
+       "engine": 0.8197752170849002,
+       "nearby_only": 0.8197752170849002,
+       "coverage_gap_only": 0.6737363554981664,
+       "with_coverage_gap": 0.7736031552218068,
+       "random": 0.7252747252747253
+      },
+      "North Africa": {
+       "cells": 1077,
+       "positives": 1,
+       "note": "too few to evaluate"
+      },
+      "coast/other": {
+       "cells": 110,
+       "positives": 54,
+       "engine": 0.5170712301751268,
+       "nearby_only": 0.5170712301751268,
+       "coverage_gap_only": 0.49810487197851566,
+       "with_coverage_gap": 0.461201661612459,
+       "random": 0.4909090909090909
+      }
+     }
+    },
+    "surveyed_before_and_during": {
+     "cells": 210,
+     "positives": 121,
+     "prevalence": 0.5761904761904761,
+     "metrics": {
+      "engine": {
+       "ap": 0.6741653067530149,
+       "found_top5": 0.049586776859504134,
+       "found_top10": 0.12396694214876033,
+       "found_top20": 0.256198347107438
+      },
+      "nearby_only": {
+       "ap": 0.6741653067530149,
+       "found_top5": 0.049586776859504134,
+       "found_top10": 0.12396694214876033,
+       "found_top20": 0.256198347107438
+      },
+      "coverage_gap_only": {
+       "ap": 0.5680313907804715,
+       "found_top5": 0.0508582326764145,
+       "found_top10": 0.10680228862047043,
+       "found_top20": 0.21360457724094087
+      },
+      "with_coverage_gap": {
+       "ap": 0.6131167943939795,
+       "found_top5": 0.05785123966942149,
+       "found_top10": 0.128099173553719,
+       "found_top20": 0.21074380165289255
+      },
+      "random": {
+       "ap": 0.5761904761904761,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.586910778706619,
+        0.7677688609692919
+       ],
+       "found_top10": [
+        0.09016393442622951,
+        0.1570343587389042
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.586910778706619,
+        0.7677688609692919
+       ],
+       "found_top10": [
+        0.09016393442622951,
+        0.1570343587389042
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.4811092419563024,
+        0.6533364887637988
+       ],
+       "found_top10": [
+        0.08893207934336525,
+        0.1239421261798311
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.5245977659559137,
+        0.7055639222536124
+       ],
+       "found_top10": [
+        0.09087213599408722,
+        0.15517659859390692
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.06062366950559597
+       ],
+       "ci95": [
+        -0.11826027233468947,
+        -0.007157591535152646
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 77,
+       "positives": 27,
+       "engine": 0.442033428982999,
+       "nearby_only": 0.442033428982999,
+       "coverage_gap_only": 0.2996008893086668,
+       "with_coverage_gap": 0.3734613348304118,
+       "random": 0.35064935064935066
+      },
+      "Iberia": {
+       "cells": 57,
+       "positives": 40,
+       "engine": 0.7957136179547523,
+       "nearby_only": 0.7957136179547523,
+       "coverage_gap_only": 0.6973075866057955,
+       "with_coverage_gap": 0.7764251612124929,
+       "random": 0.7017543859649122
+      },
+      "Italy": {
+       "cells": 34,
+       "positives": 30,
+       "engine": 0.8701363625165269,
+       "nearby_only": 0.8701363625165269,
+       "coverage_gap_only": 0.8502560870502047,
+       "with_coverage_gap": 0.8453981039505445,
+       "random": 0.8823529411764706
+      },
+      "North Africa": {
+       "cells": 2,
+       "positives": 0,
+       "note": "too few to evaluate"
+      },
+      "coast/other": {
+       "cells": 40,
+       "positives": 24,
+       "engine": 0.6842428309707722,
+       "nearby_only": 0.6842428309707722,
+       "coverage_gap_only": 0.5815553822770927,
+       "with_coverage_gap": 0.5870165088124278,
+       "random": 0.6
+      }
+     }
+    }
+   },
+   "weight_sensitivity": {
+    "draws": 200,
+    "rank_correlation_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "top10_overlap_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "ap_min_median_max": [
+     0.34318268811437924,
+     0.34318268811437924,
+     0.34318268811437924
+    ]
+   }
+  }
+ },
+ "development": {
+  "Aedes": {
+   "genus": "Aedes",
+   "cutoff_year": 2017,
+   "label_window": [
+    2018,
+    2020
+   ],
+   "positives_all": 152,
+   "status": "evaluated",
+   "variants": [
+    "engine",
+    "nearby_only",
+    "coverage_gap_only",
+    "with_coverage_gap"
+   ],
+   "suitability_used": false,
+   "suitability_tested": false,
+   "universes": {
+    "all_candidates": {
+     "cells": 1743,
+     "positives": 152,
+     "prevalence": 0.08720596672403902,
+     "metrics": {
+      "engine": {
+       "ap": 0.24963674379847947,
+       "found_top5": 0.2236842105263158,
+       "found_top10": 0.4035087719298246,
+       "found_top20": 0.6578947368421053
+      },
+      "nearby_only": {
+       "ap": 0.24963674379847947,
+       "found_top5": 0.2236842105263158,
+       "found_top10": 0.4035087719298246,
+       "found_top20": 0.6578947368421053
+      },
+      "coverage_gap_only": {
+       "ap": 0.06729630894186922,
+       "found_top5": 0.034303561935140885,
+       "found_top10": 0.06860712387028177,
+       "found_top20": 0.13760854155590999
+      },
+      "with_coverage_gap": {
+       "ap": 0.17786156661141084,
+       "found_top5": 0.18421052631578946,
+       "found_top10": 0.3223684210526316,
+       "found_top20": 0.49568175188565233
+      },
+      "random": {
+       "ap": 0.08720596672403902,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.19948474598729726,
+        0.3197548236141189
+       ],
+       "found_top10": [
+        0.3330575840049082,
+        0.472227366255144
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.19948474598729726,
+        0.3197548236141189
+       ],
+       "found_top10": [
+        0.3330575840049082,
+        0.472227366255144
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.056885037723564104,
+        0.07890102433133193
+       ],
+       "found_top10": [
+        0.05951940639658926,
+        0.07699336960447552
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.13561815179951406,
+        0.23881040081190177
+       ],
+       "found_top10": [
+        0.2544819316960225,
+        0.3857150937297996
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.07223246064800298
+       ],
+       "ci95": [
+        -0.10961890178646677,
+        -0.036219368486158476
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 198,
+       "positives": 45,
+       "engine": 0.2486741919540637,
+       "nearby_only": 0.2486741919540637,
+       "coverage_gap_only": 0.22014919552056425,
+       "with_coverage_gap": 0.24219265063915726,
+       "random": 0.22727272727272727
+      },
+      "Iberia": {
+       "cells": 204,
+       "positives": 26,
+       "engine": 0.2663258144185764,
+       "nearby_only": 0.2663258144185764,
+       "coverage_gap_only": 0.09439127801684075,
+       "with_coverage_gap": 0.1733800091495288,
+       "random": 0.12745098039215685
+      },
+      "Italy": {
+       "cells": 107,
+       "positives": 39,
+       "engine": 0.6385838365663691,
+       "nearby_only": 0.6385838365663691,
+       "coverage_gap_only": 0.30846878603641664,
+       "with_coverage_gap": 0.499017431821935,
+       "random": 0.3644859813084112
+      },
+      "North Africa": {
+       "cells": 1130,
+       "positives": 17,
+       "engine": 0.13443545696018366,
+       "nearby_only": 0.13443545696018366,
+       "coverage_gap_only": 0.013319351861307732,
+       "with_coverage_gap": 0.09684242421586872,
+       "random": 0.01504424778761062
+      },
+      "coast/other": {
+       "cells": 104,
+       "positives": 25,
+       "engine": 0.3745459842351323,
+       "nearby_only": 0.3745459842351323,
+       "coverage_gap_only": 0.24523599011207908,
+       "with_coverage_gap": 0.3575112966105469,
+       "random": 0.2403846153846154
+      }
+     }
+    },
+    "surveyed_before_and_during": {
+     "cells": 91,
+     "positives": 63,
+     "prevalence": 0.6923076923076923,
+     "metrics": {
+      "engine": {
+       "ap": 0.8145710327383169,
+       "found_top5": 0.06349206349206349,
+       "found_top10": 0.12698412698412698,
+       "found_top20": 0.2698412698412698
+      },
+      "nearby_only": {
+       "ap": 0.8145710327383169,
+       "found_top5": 0.06349206349206349,
+       "found_top10": 0.12698412698412698,
+       "found_top20": 0.2698412698412698
+      },
+      "coverage_gap_only": {
+       "ap": 0.7622129984678895,
+       "found_top5": 0.06393298059964726,
+       "found_top10": 0.11507936507936507,
+       "found_top20": 0.23015873015873015
+      },
+      "with_coverage_gap": {
+       "ap": 0.8198061594116943,
+       "found_top5": 0.06349206349206349,
+       "found_top10": 0.12698412698412698,
+       "found_top20": 0.23809523809523808
+      },
+      "random": {
+       "ap": 0.6923076923076923,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.7085555206632707,
+        0.9166731939419992
+       ],
+       "found_top10": [
+        0.08823529411764706,
+        0.15789473684210525
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.7085555206632707,
+        0.9166731939419992
+       ],
+       "found_top10": [
+        0.08823529411764706,
+        0.15789473684210525
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.6558894766700362,
+        0.8695386810681872
+       ],
+       "found_top10": [
+        0.09877085162423178,
+        0.13281361607142858
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.7024310574340944,
+        0.932823928793137
+       ],
+       "found_top10": [
+        0.08330479452054794,
+        0.15260812390414957
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        0.006806427025236129
+       ],
+       "ci95": [
+        -0.045636753823478,
+        0.060358290458487035
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 42,
+       "positives": 27,
+       "engine": 0.8016791410182174,
+       "nearby_only": 0.8016791410182174,
+       "coverage_gap_only": 0.7233096180646871,
+       "with_coverage_gap": 0.8184507650871431,
+       "random": 0.6428571428571429
+      },
+      "Iberia": {
+       "cells": 21,
+       "positives": 15,
+       "engine": 0.7828306878306878,
+       "nearby_only": 0.7828306878306878,
+       "coverage_gap_only": 0.6706162550899394,
+       "with_coverage_gap": 0.7556111970817853,
+       "random": 0.7142857142857143
+      },
+      "Italy": {
+       "cells": 18,
+       "positives": 14,
+       "engine": 0.9350073362678404,
+       "nearby_only": 0.9350073362678404,
+       "coverage_gap_only": 0.8502300279085993,
+       "with_coverage_gap": 0.907744239887097,
+       "random": 0.7777777777777778
+      },
+      "North Africa": {
+       "cells": 4,
+       "positives": 3,
+       "note": "too few to evaluate"
+      },
+      "coast/other": {
+       "cells": 6,
+       "positives": 4,
+       "note": "too few to evaluate"
+      }
+     }
+    }
+   },
+   "weight_sensitivity": {
+    "draws": 200,
+    "rank_correlation_min_median_max": [
+     0.9999999954419561,
+     0.9999999999999999,
+     0.9999999999999999
+    ],
+    "top10_overlap_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "ap_min_median_max": [
+     0.24963674379847947,
+     0.24963674379847947,
+     0.24963674379847947
+    ]
+   }
+  },
+  "Anopheles": {
+   "genus": "Anopheles",
+   "cutoff_year": 2017,
+   "label_window": [
+    2018,
+    2020
+   ],
+   "positives_all": 48,
+   "status": "evaluated",
+   "variants": [
+    "engine",
+    "nearby_only",
+    "coverage_gap_only",
+    "with_coverage_gap"
+   ],
+   "suitability_used": false,
+   "suitability_tested": false,
+   "universes": {
+    "all_candidates": {
+     "cells": 1826,
+     "positives": 48,
+     "prevalence": 0.02628696604600219,
+     "metrics": {
+      "engine": {
+       "ap": 0.040077544634058555,
+       "found_top5": 0.10416666666666667,
+       "found_top10": 0.14583333333333334,
+       "found_top20": 0.28893575600259574
+      },
+      "nearby_only": {
+       "ap": 0.040077544634058555,
+       "found_top5": 0.10416666666666667,
+       "found_top10": 0.14583333333333334,
+       "found_top20": 0.28893575600259574
+      },
+      "coverage_gap_only": {
+       "ap": 0.01927148364167648,
+       "found_top5": 0.03191638608305275,
+       "found_top10": 0.06418350168350169,
+       "found_top20": 0.12801627384960718
+      },
+      "with_coverage_gap": {
+       "ap": 0.03216645047404493,
+       "found_top5": 0.0625,
+       "found_top10": 0.15972222222222224,
+       "found_top20": 0.21898602719033233
+      },
+      "random": {
+       "ap": 0.02628696604600219,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.023596813950790774,
+        0.09803941338822707
+       ],
+       "found_top10": [
+        0.05555555555555555,
+        0.2467735323886639
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.023596813950790774,
+        0.09803941338822707
+       ],
+       "found_top10": [
+        0.05555555555555555,
+        0.2467735323886639
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.01387711196985727,
+        0.02575484322353721
+       ],
+       "found_top10": [
+        0.04756319831977727,
+        0.08162858547353272
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.017426451970717762,
+        0.09104398304826249
+       ],
+       "found_top10": [
+        0.065204089388872,
+        0.2653130357834191
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.007883241874052434
+       ],
+       "ci95": [
+        -0.02983698783756016,
+        0.01233633513212431
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 212,
+       "positives": 14,
+       "engine": 0.062234455025797976,
+       "nearby_only": 0.062234455025797976,
+       "coverage_gap_only": 0.056110802945009794,
+       "with_coverage_gap": 0.058996756373416934,
+       "random": 0.0660377358490566
+      },
+      "Iberia": {
+       "cells": 246,
+       "positives": 12,
+       "engine": 0.06554878048780488,
+       "nearby_only": 0.06554878048780488,
+       "coverage_gap_only": 0.034888620278842514,
+       "with_coverage_gap": 0.03501777890834557,
+       "random": 0.04878048780487805
+      },
+      "Italy": {
+       "cells": 105,
+       "positives": 5,
+       "note": "too few to evaluate"
+      },
+      "North Africa": {
+       "cells": 1116,
+       "positives": 12,
+       "engine": 0.010752688172043012,
+       "nearby_only": 0.010752688172043012,
+       "coverage_gap_only": 0.010198025367350446,
+       "with_coverage_gap": 0.010121430937179248,
+       "random": 0.010752688172043012
+      },
+      "coast/other": {
+       "cells": 147,
+       "positives": 5,
+       "note": "too few to evaluate"
+      }
+     }
+    },
+    "surveyed_before_and_during": {
+     "cells": 186,
+     "positives": 23,
+     "prevalence": 0.12365591397849462,
+     "metrics": {
+      "engine": {
+       "ap": 0.14543963118336456,
+       "found_top5": 0.08695652173913043,
+       "found_top10": 0.13043478260869565,
+       "found_top20": 0.13043478260869565
+      },
+      "nearby_only": {
+       "ap": 0.14543963118336456,
+       "found_top5": 0.08695652173913043,
+       "found_top10": 0.13043478260869565,
+       "found_top20": 0.13043478260869565
+      },
+      "coverage_gap_only": {
+       "ap": 0.11247820153673845,
+       "found_top5": 0.044298605414273995,
+       "found_top10": 0.09351927809680065,
+       "found_top20": 0.18211648892534865
+      },
+      "with_coverage_gap": {
+       "ap": 0.1233341136742998,
+       "found_top5": 0.043478260869565216,
+       "found_top10": 0.08695652173913043,
+       "found_top20": 0.22038980509745126
+      },
+      "random": {
+       "ap": 0.12365591397849462,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.08525401163965282,
+        0.2770059628344857
+       ],
+       "found_top10": [
+        0.0,
+        0.25
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.08525401163965282,
+        0.2770059628344857
+       ],
+       "found_top10": [
+        0.0,
+        0.25
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.0708452377282022,
+        0.17350908365860754
+       ],
+       "found_top10": [
+        0.0327819644012035,
+        0.1593616124327773
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.07709709831429423,
+        0.23038022938053815
+       ],
+       "found_top10": [
+        0.0,
+        0.21739130434782608
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.02465120097751873
+       ],
+       "ci95": [
+        -0.1129560772115677,
+        0.03515055756741511
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 65,
+       "positives": 11,
+       "engine": 0.1496620046620047,
+       "nearby_only": 0.1496620046620047,
+       "coverage_gap_only": 0.21919675221110627,
+       "with_coverage_gap": 0.19632719752336977,
+       "random": 0.16923076923076924
+      },
+      "Iberia": {
+       "cells": 59,
+       "positives": 8,
+       "note": "too few to evaluate"
+      },
+      "Italy": {
+       "cells": 14,
+       "positives": 2,
+       "note": "too few to evaluate"
+      },
+      "North Africa": {
+       "cells": 6,
+       "positives": 1,
+       "note": "too few to evaluate"
+      },
+      "coast/other": {
+       "cells": 42,
+       "positives": 1,
+       "note": "too few to evaluate"
+      }
+     }
+    }
+   },
+   "weight_sensitivity": {
+    "draws": 200,
+    "rank_correlation_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "top10_overlap_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "ap_min_median_max": [
+     0.040077544634058555,
+     0.040077544634058555,
+     0.040077544634058555
+    ]
+   }
+  },
+  "Culex": {
+   "genus": "Culex",
+   "cutoff_year": 2017,
+   "label_window": [
+    2018,
+    2020
+   ],
+   "positives_all": 138,
+   "status": "evaluated",
+   "variants": [
+    "engine",
+    "nearby_only",
+    "coverage_gap_only",
+    "with_coverage_gap"
+   ],
+   "suitability_used": false,
+   "suitability_tested": false,
+   "universes": {
+    "all_candidates": {
+     "cells": 1794,
+     "positives": 138,
+     "prevalence": 0.07692307692307693,
+     "metrics": {
+      "engine": {
+       "ap": 0.11373323499702494,
+       "found_top5": 0.10869565217391304,
+       "found_top10": 0.18115942028985507,
+       "found_top20": 0.4057971014492754
+      },
+      "nearby_only": {
+       "ap": 0.11373323499702494,
+       "found_top5": 0.10869565217391304,
+       "found_top10": 0.18115942028985507,
+       "found_top20": 0.4057971014492754
+      },
+      "coverage_gap_only": {
+       "ap": 0.05474196680482156,
+       "found_top5": 0.02942468159859464,
+       "found_top10": 0.05852242229053823,
+       "found_top20": 0.11737178548772753
+      },
+      "with_coverage_gap": {
+       "ap": 0.07730187713441178,
+       "found_top5": 0.08695652173913043,
+       "found_top10": 0.12845849802371542,
+       "found_top20": 0.23234819739849852
+      },
+      "random": {
+       "ap": 0.07692307692307693,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.08873911325618042,
+        0.1517065822439838
+       ],
+       "found_top10": [
+        0.11969832508564902,
+        0.2443748587570621
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.08873911325618042,
+        0.1517065822439838
+       ],
+       "found_top10": [
+        0.11969832508564902,
+        0.2443748587570621
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.04527814447314898,
+        0.0646344882945133
+       ],
+       "found_top10": [
+        0.047614865641830505,
+        0.06802573569496873
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.05716930510118303,
+        0.11390601550343747
+       ],
+       "found_top10": [
+        0.07332926829268292,
+        0.18121872843340228
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        -0.036331841297710124
+       ],
+       "ci95": [
+        -0.05347768614441181,
+        -0.01986299006404226
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 217,
+       "positives": 24,
+       "engine": 0.11879824866909085,
+       "nearby_only": 0.11879824866909085,
+       "coverage_gap_only": 0.09244993244408066,
+       "with_coverage_gap": 0.10244459584047105,
+       "random": 0.11059907834101383
+      },
+      "Iberia": {
+       "cells": 222,
+       "positives": 37,
+       "engine": 0.18612838636244497,
+       "nearby_only": 0.18612838636244497,
+       "coverage_gap_only": 0.13459621871706107,
+       "with_coverage_gap": 0.13672331650304556,
+       "random": 0.16666666666666666
+      },
+      "Italy": {
+       "cells": 120,
+       "positives": 29,
+       "engine": 0.32701149425287357,
+       "nearby_only": 0.32701149425287357,
+       "coverage_gap_only": 0.17957180522136815,
+       "with_coverage_gap": 0.2323591245525622,
+       "random": 0.24166666666666667
+      },
+      "North Africa": {
+       "cells": 1096,
+       "positives": 19,
+       "engine": 0.05134828888190394,
+       "nearby_only": 0.05134828888190394,
+       "coverage_gap_only": 0.017527675276752766,
+       "with_coverage_gap": 0.05543357922071154,
+       "random": 0.017335766423357664
+      },
+      "coast/other": {
+       "cells": 139,
+       "positives": 29,
+       "engine": 0.2912592060637291,
+       "nearby_only": 0.2912592060637291,
+       "coverage_gap_only": 0.16464369972934945,
+       "with_coverage_gap": 0.18729536106026176,
+       "random": 0.20863309352517986
+      }
+     }
+    },
+    "surveyed_before_and_during": {
+     "cells": 172,
+     "positives": 71,
+     "prevalence": 0.4127906976744186,
+     "metrics": {
+      "engine": {
+       "ap": 0.41689529252285445,
+       "found_top5": 0.014084507042253521,
+       "found_top10": 0.07746478873239436,
+       "found_top20": 0.1943661971830986
+      },
+      "nearby_only": {
+       "ap": 0.41689529252285445,
+       "found_top5": 0.014084507042253521,
+       "found_top10": 0.07746478873239436,
+       "found_top20": 0.1943661971830986
+      },
+      "coverage_gap_only": {
+       "ap": 0.42422108763378863,
+       "found_top5": 0.057166528583264285,
+       "found_top10": 0.107981220657277,
+       "found_top20": 0.215962441314554
+      },
+      "with_coverage_gap": {
+       "ap": 0.41896369420572976,
+       "found_top5": 0.056338028169014086,
+       "found_top10": 0.1056338028169014,
+       "found_top20": 0.15492957746478872
+      },
+      "random": {
+       "ap": 0.4127906976744186,
+       "found_top5": 0.05,
+       "found_top10": 0.1,
+       "found_top20": 0.2
+      }
+     },
+     "ci95": {
+      "engine": {
+       "ap": [
+        0.3342303618372018,
+        0.5134730611268382
+       ],
+       "found_top10": [
+        0.025632911392405065,
+        0.13028551745254133
+       ]
+      },
+      "nearby_only": {
+       "ap": [
+        0.3342303618372018,
+        0.5134730611268382
+       ],
+       "found_top10": [
+        0.025632911392405065,
+        0.13028551745254133
+       ]
+      },
+      "coverage_gap_only": {
+       "ap": [
+        0.33541788661348143,
+        0.5229183977164378
+       ],
+       "found_top10": [
+        0.07939545899306173,
+        0.13682248033656483
+       ]
+      },
+      "with_coverage_gap": {
+       "ap": [
+        0.33491711865573737,
+        0.5246571299665219
+       ],
+       "found_top10": [
+        0.04613636363636364,
+        0.15789473684210525
+       ]
+      },
+      "engine_minus_nearby_ap": {
+       "mean": [
+        0.0
+       ],
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "coverage_gap_effect_ap": {
+       "mean": [
+        0.0032366760343056776
+       ],
+       "ci95": [
+        -0.06090501118147853,
+        0.06542879475284433
+       ]
+      }
+     },
+     "regions_ap": {
+      "France": {
+       "cells": 60,
+       "positives": 17,
+       "engine": 0.2851611735694781,
+       "nearby_only": 0.2851611735694781,
+       "coverage_gap_only": 0.280904570527627,
+       "with_coverage_gap": 0.2868372184950387,
+       "random": 0.2833333333333333
+      },
+      "Iberia": {
+       "cells": 43,
+       "positives": 20,
+       "engine": 0.5535611352471819,
+       "nearby_only": 0.5535611352471819,
+       "coverage_gap_only": 0.4809244017579156,
+       "with_coverage_gap": 0.5228322698815561,
+       "random": 0.46511627906976744
+      },
+      "Italy": {
+       "cells": 29,
+       "positives": 17,
+       "engine": 0.6235390708007341,
+       "nearby_only": 0.6235390708007341,
+       "coverage_gap_only": 0.6019631510410889,
+       "with_coverage_gap": 0.6708058699330324,
+       "random": 0.5862068965517241
+      },
+      "North Africa": {
+       "cells": 2,
+       "positives": 0,
+       "note": "too few to evaluate"
+      },
+      "coast/other": {
+       "cells": 38,
+       "positives": 17,
+       "engine": 0.4569808446880019,
+       "nearby_only": 0.4569808446880019,
+       "coverage_gap_only": 0.5172913345961013,
+       "with_coverage_gap": 0.5013219511845436,
+       "random": 0.4473684210526316
+      }
+     }
+    }
+   },
+   "weight_sensitivity": {
+    "draws": 200,
+    "rank_correlation_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "top10_overlap_min_median_max": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "ap_min_median_max": [
+     0.11373323499702494,
+     0.11373323499702494,
+     0.11373323499702494
+    ]
+   }
+  }
+ }
+}
