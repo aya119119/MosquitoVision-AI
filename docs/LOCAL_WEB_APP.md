@@ -7,7 +7,7 @@
 - `data/mosquitovision.sqlite3`: local SQLite store. AI predictions are stored separately from append-only expert decisions.
 - `data/uploads/`: UUID-named local images. Original client filenames are not used as storage paths.
 
-The environmental, suitability, and geography routes deliberately show a no-results state until real audited outputs exist. They do not generate simulated scientific results.
+Pages and what to click: see `docs/USER_GUIDE.md`. The globe, Explore map and Results page read real result files and live NASA POWER weather; when a file is missing they say so instead of simulating results.
 
 ## Local development
 
