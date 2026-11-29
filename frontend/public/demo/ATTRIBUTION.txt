@@ -1,0 +1,4 @@
+Demonstration photos: AI Mosquito Alert Challenge Dataset 2023, Mosquito Alert Community (www.mosquitoalert.com), doi:10.5281/zenodo.15063886, licence CC BY-NC-SA 4.0.
+Changes: orientation corrected, resized to at most 1600 px. Non-commercial use only; share alike.
+Files: demo_aedes.jpg <- train_00730.jpeg (label albopictus), demo_culex.jpg <- train_01823.jpeg (label culex), demo_anopheles.jpg <- train_03617.jpeg (label anopheles)
+All three are in the held-out TEST split of the project's detector; Baseline V1 was trained on another dataset (MosqVision-3K) and never saw them.

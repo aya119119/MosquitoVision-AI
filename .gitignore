@@ -32,3 +32,6 @@ next-env.d.ts
 *.tsbuildinfo
 .env.local
 *.sqlite3
+
+# settings folder Ultralytics creates when the API runs from the project root
+Ultralytics/

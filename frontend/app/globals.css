@@ -12,9 +12,7 @@
 
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse at 82% 0%, rgba(216, 238, 224, 0.7), transparent 34rem),
-    #f6f7f2;
+  background: #f6f5ef;
 }
 
 button,
@@ -28,7 +26,16 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid #8ccaa3;
+textarea:focus-visible,
+canvas:focus-visible,
+svg:focus-visible {
+  outline: 3px solid #a8bfa5;
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

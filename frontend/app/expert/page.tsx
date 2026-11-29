@@ -282,6 +282,17 @@ function ReviewCard({
           <div className="mt-3">
             <DetectionNotice detection={item.model_output.detection} />
           </div>
+          {item.model_output.classifier_v2?.status === "ok" && (
+            <p className={`mt-3 rounded-xl px-4 py-3 text-sm leading-6 ${item.model_output.classifier_v2.review_recommended
+              ? "bg-terracotta/10 text-[#8a4a30]" : "bg-mint/60 text-forest"}`}>
+              Second opinion, Classifier V2 (crop): <strong>{item.model_output.classifier_v2.label}</strong>, top score{" "}
+              {Math.round((item.model_output.classifier_v2.top_probability ?? 0) * 100)}%
+              {item.model_output.classifier_v2.review_recommended ? " · uncertain, flagged for review" : ""}
+              <a className="ml-2 underline" href={`${API_URL}/api/observations/${item.observation_id}/visual/cam`} target="_blank" rel="noreferrer">Grad-CAM</a>
+              {item.model_output.segmentation?.status === "ok" && (
+                <a className="ml-2 underline" href={`${API_URL}/api/observations/${item.observation_id}/visual/mask`} target="_blank" rel="noreferrer">outline</a>)}
+            </p>
+          )}
           {item.decision && (
             <p className="mt-3 text-sm text-slate-600">
               Latest decision: <strong>{item.decision}</strong>

@@ -13,6 +13,9 @@ export interface Prediction {
   prediction_id: string;
   image_url: string;
   model_version: string;
+  location_consent?: boolean;
+  latitude: number | null;
+  longitude: number | null;
   predicted_label: "Aedes" | "Anopheles" | "Culex";
   confidence: number;
   probabilities: Record<string, number>;
@@ -21,7 +24,11 @@ export interface Prediction {
   comment: string | null;
   expert_id: string | null;
   created_at: string;
-  model_output: { detection?: Detection | null };
+  model_output: {
+    detection?: Detection | null;
+    classifier_v2?: { status: string; label?: string; top_probability?: number; review_recommended?: boolean; reason?: string };
+    segmentation?: { status: string; area_share?: number; reason?: string };
+  };
 }
 
 export interface Verification {

@@ -125,3 +125,7 @@ disconnect, run all again and it continues.
 Original project code is licensed under the MIT License in [LICENSE](LICENSE). That license does **not** override any dataset, pretrained-weight, or third-party software terms.
 
 The AI Mosquito Alert Challenge 2023 dataset is **CC BY-NC-SA 4.0**. Derived data and models trained on it must follow its non-commercial and share-alike requirements and credit the Mosquito Alert Community. Other datasets and model weights have separate terms; consult [docs/DATASETS.md](docs/DATASETS.md) before redistribution or commercial use.
+
+## Using the dashboard
+
+Start-up commands and a page-by-page guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).

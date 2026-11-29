@@ -1,0 +1,26 @@
+[
+ {
+  "file": "demo_aedes.jpg",
+  "source_file": "train_00730.jpeg",
+  "dataset_label": "albopictus",
+  "genus": "Aedes",
+  "width": 1467,
+  "height": 1600
+ },
+ {
+  "file": "demo_culex.jpg",
+  "source_file": "train_01823.jpeg",
+  "dataset_label": "culex",
+  "genus": "Culex",
+  "width": 1200,
+  "height": 1600
+ },
+ {
+  "file": "demo_anopheles.jpg",
+  "source_file": "train_03617.jpeg",
+  "dataset_label": "anopheles",
+  "genus": "Anopheles",
+  "width": 1365,
+  "height": 1024
+ }
+]
