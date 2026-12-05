@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
 
 const primary = [
-  { href: "/explore", label: "Explore" },
-  { href: "/analyse", label: "Analyse" },
-  { href: "/investigations", label: "Investigations" },
+  { href: "/plan", label: "Plan" },
+  { href: "/explore", label: "Map" },
+  { href: "/investigations", label: "Field visits" },
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/results", label: "Results" },
 ];
 const secondary = [
+  { href: "/predictions", label: "Seasons" },
+  { href: "/analyse", label: "Photo check" },
   { href: "/expert", label: "Expert portal" },
-  { href: "/masks", label: "Masks" },
-  { href: "/predictions", label: "Suitability maps" },
+  { href: "/results", label: "Results" },
   { href: "/about", label: "About & licences" },
 ];
 
@@ -35,17 +36,17 @@ export function Navigation() {
     <header className={`sticky top-0 z-30 border-b backdrop-blur ${dark ? "border-sage/10 bg-evergreen/95" : "border-line bg-paper/95"}`}>
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-5">
         <Link href="/" className="flex items-center gap-3" aria-label="MosquitoVision home: the globe">
-          <span className={`grid h-9 w-9 place-items-center rounded-xl ${dark ? "bg-mint text-evergreen" : "bg-forest text-paper"}`}>
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.7 2.6 14.3 0 17M12 3.5c-2.6 2.7-2.6 14.3 0 17" />
-            </svg>
-          </span>
+          <Logo className="h-9 w-9 shrink-0" />
           <span className={`text-sm font-semibold tracking-tight ${dark ? "text-paper" : "text-ink"}`}>MosquitoVision AI</span>
         </Link>
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
           {primary.map((l) => <Link key={l.href} href={l.href} className={link(l.href)}>{l.label}</Link>)}
-          <span className={`mx-2 h-5 w-px ${dark ? "bg-sage/20" : "bg-line"}`} />
-          {secondary.map((l) => <Link key={l.href} href={l.href} className={link(l.href)}>{l.label}</Link>)}
+          <details className="relative" key={path}>
+            <summary className={`${link("/__more")} cursor-pointer list-none`}>More ▾</summary>
+            <div className={`absolute right-0 mt-2 grid w-48 gap-1 rounded-2xl border p-2 shadow-card ${dark ? "border-sage/20 bg-evergreen" : "border-line bg-paper"}`}>
+              {secondary.map((l) => <Link key={l.href} href={l.href} className={link(l.href)}>{l.label}</Link>)}
+            </div>
+          </details>
         </nav>
         <button type="button" className={`rounded-full border px-4 py-2 text-sm lg:hidden ${dark ? "border-sage/30 text-mint" : "border-line text-ink"}`}
           aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((v) => !v)}>

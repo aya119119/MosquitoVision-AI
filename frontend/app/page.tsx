@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { EarthGlobe, GlobeMarker } from "@/components/EarthGlobe";
+import { Logo } from "@/components/Logo";
 import { API_URL } from "@/lib/api";
 import { Country } from "@/lib/geo";
 
@@ -30,7 +31,7 @@ export default function LandingPage() {
 
   const arrive = useCallback((country: Country) => {
     setLeaving(country.name);
-    window.setTimeout(() => router.push(`/explore?country=${country.code}`), 450);
+    window.setTimeout(() => router.push(`/plan?country=${country.code}`), 450);
   }, [router]);
 
   return (
@@ -42,22 +43,21 @@ export default function LandingPage() {
 
       <div className="pointer-events-none relative z-10 flex h-full max-w-7xl flex-col justify-between px-5 py-8 sm:py-12 lg:mx-auto">
         <div className="pointer-events-auto max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sage">MosquitoVision AI</p>
-          <h1 className="mt-4 font-display text-4xl leading-[1.08] text-paper sm:text-5xl">
-            See, understand and anticipate mosquitoes.</h1>
-          <p className="mt-4 hidden max-w-sm leading-7 text-mint/80 sm:block">
-            Choose a country on the globe to explore occurrence records, weather and environmental suitability.</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/dashboard" className="rounded-full bg-paper px-5 py-2.5 text-sm font-semibold text-evergreen hover:bg-mint">
-              Skip to dashboard</Link>
-            <Link href="/analyse" className="rounded-full border border-sage/50 px-5 py-2.5 text-sm font-semibold text-mint hover:bg-forest">
-              Analyse a photo</Link>
+          <Logo className="h-14 w-14" />
+          <h1 className="mt-5 font-display text-4xl leading-tight text-paper sm:text-5xl">MosquitoVision</h1>
+          <p className="mt-2 text-lg tracking-wide text-mint/80">See · Understand · Anticipate</p>
+          <p className="mt-4 text-base leading-7 text-mint/85">Health teams cannot check everywhere. MosquitoVision tells them
+            where and when to look for disease-carrying mosquitoes.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/plan?country=MA" className="rounded-full bg-paper px-5 py-2.5 text-sm font-semibold text-evergreen hover:bg-mint">
+              See the plan for Morocco</Link>
+            <Link href="/explore" className="rounded-full border border-sage/50 px-5 py-2.5 text-sm font-semibold text-mint hover:bg-forest">
+              Open the map</Link>
           </div>
         </div>
 
         <div className="pointer-events-auto max-w-md space-y-3">
-          <p className="text-xs uppercase tracking-[0.18em] text-sage">Fly to</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" aria-label="Choose a country">
             {STUDY.map(([code, name]) => (
               <button key={code} type="button" onClick={() => setFlyTo(code)}
                 className={`rounded-full border px-3 py-1.5 text-sm ${hover?.code === code
@@ -65,14 +65,8 @@ export default function LandingPage() {
                 {name}</button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-mint/70">
-            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-terracotta" />
-              GBIF mosquito records (historical, 2000–2025)</span>
-            <span className="flex items-center gap-2"><span className="h-2.5 w-4 rounded border border-mint/70" />
-              Study countries</span>
-          </div>
-          {recordsNote && <p className="text-xs text-mint/60">{recordsNote}</p>}
-          <p className="hidden text-xs text-mint/50 sm:block">Drag to turn · scroll to zoom · click a country to enter</p>
+          <p className="flex items-center gap-2 text-xs text-mint/60">
+            <span className="h-2.5 w-2.5 rounded-full bg-terracotta" /> Mosquito records{recordsNote ? " (start the API to see them)" : ""}</p>
         </div>
       </div>
 

@@ -1,0 +1,819 @@
+% =====================================================================================================
+%  MosquitoVision AI - Research report: methods, mathematics and evidence
+%  Author: Aya Driouche - Supervisor: Pr. Karim El Moutaouakil
+%  Build (from this folder): pdflatex research_report.tex   (run twice)
+%  Figures: ../figures (project report figures) and ./figures (python make_research_figures.py)
+% =====================================================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{setspace}
+\setstretch{1.1}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+\graphicspath{{figures/}{../figures/}}
+
+\definecolor{forest}{HTML}{163B32}
+\definecolor{terra}{HTML}{C87958}
+\definecolor{mint}{HTML}{EEF5EE}
+\definecolor{sandc}{HTML}{FBF6EC}
+\hypersetup{colorlinks=true,linkcolor=forest,citecolor=forest,urlcolor=terra,
+  pdftitle={MosquitoVision AI: research report},pdfauthor={Aya Driouche}}
+\captionsetup{font=small,labelfont={bf,color=forest},margin=0.4cm}
+\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{theorem}[definition]{Theorem}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+
+\newtcolorbox{evidence}[1][Evidence]{colback=mint,colframe=forest,fonttitle=\bfseries,title=#1,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=3pt,bottom=3pt}
+\newtcolorbox{finding}[1][Finding]{colback=sandc,colframe=terra,fonttitle=\bfseries,title=#1,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=3pt,bottom=3pt}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\1}{\mathbb{1}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\softmax}{softmax}
+
+\begin{document}
+
+% ------------------------------------------------------------------------------------------- title
+\begin{center}
+  {\small\scshape\color{forest} Research report \textperiodcentered{} AI Engineering}\\[10pt]
+  {\LARGE\bfseries\color{forest} Trustworthy Visual and Spatial Intelligence\\[3pt] for Mosquito Surveillance}\\[8pt]
+  {\large Methods, mathematics and evidence behind MosquitoVision AI}\\[14pt]
+  {\normalsize Aya Driouche \quad\textperiodcentered\quad Supervisor: Pr.\ Karim El Moutaouakil \quad\textperiodcentered\quad December 2026}
+\end{center}
+
+\begin{abstract}
+\noindent
+We study how deep learning and spatial statistics can help health teams find disease-carrying mosquitoes
+(\emph{Aedes}, \emph{Anopheles}, \emph{Culex}) with limited resources. The work has two strands. The \textbf{visual}
+strand turns photographs into observations: a convolutional baseline trained from scratch, a YOLOv8n detector, a
+U-Net segmenter and a linearly probed ConvNeXt-Tiny classifier. The \textbf{spatial} strand turns scattered
+occurrence records into surveillance decisions: a climate-based suitability model and a transparent priority ranking
+of $0.5^\circ$ cells. For every component we state the mathematical model, prove the properties the system relies on,
+and evaluate it with leakage-aware protocols. Main results: (i) a 98.15\% test accuracy of the baseline is shown to
+rest on duplicated photographs and background shortcuts (73.6\% accuracy from image corners alone; random noise
+classified with probability 1.00), and we explain the latter with the piecewise-affine structure of ReLU networks;
+(ii) the detector reaches recall 0.974 (95\% CI 0.964--0.981) and mAP@50 0.985 on 1{,}491 held-out photographs;
+(iii) the U-Net reaches Dice 0.890 against SAM~2-assisted masks; (iv) the ConvNeXt classifier reaches balanced accuracy
+0.771 in-domain but 0.627 on another dataset, a domain-shift effect we relate to the Ben-David bound; (v) in a
+retrospective test with data up to 2020, the top 10\% of cells ranked by the surveillance engine contained 48\% of the
+cells where \emph{Aedes} was first reported in 2021--2023 (random: 10\%; PR-AUC 0.443 vs.\ 0.111).
+\end{abstract}
+
+\tableofcontents
+\vspace{0.6em}
+
+% =====================================================================================================
+\section{Introduction}
+% =====================================================================================================
+\subsection{The public-health problem}
+\emph{Aedes} mosquitoes transmit dengue, Zika and chikungunya, \emph{Anopheles} transmit malaria and \emph{Culex}
+transmit West Nile virus. The tiger mosquito \emph{Aedes albopictus} has spread across the Mediterranean
+\cite{kraemer2015} and was first recorded in Morocco, in Rabat, in 2015 \cite{bennouna2017}. Surveillance teams
+cannot sample every place: in our study grid, \textbf{169 of Morocco's 219 cells of $0.5^\circ$} (about 50 km) have
+no mosquito record at all in GBIF between 2000 and 2025. The practical questions are therefore:
+\emph{where} to look, \emph{when} to look, and \emph{how to trust} what is reported (photographs, field findings).
+
+\subsection{Research questions}
+\begin{enumerate}[label=\textbf{RQ\arabic*}]
+  \item Does a high test accuracy of a CNN on a public mosquito dataset measure recognition of \emph{new} mosquitoes?
+  \item Why does a softmax classifier give high confidence to inputs without any mosquito?
+  \item Can detection, segmentation and transfer learning produce a more reliable visual pipeline, and how much does
+        it generalise across photo sources?
+  \item How can a review threshold be set so that its behaviour is guaranteed, and under which assumption?
+  \item Can climate explain where and when \emph{Aedes} is recorded better than trivial baselines?
+  \item Can a transparent ranking of cells anticipate where a genus will be reported next?
+\end{enumerate}
+
+\subsection{Contributions}
+\begin{enumerate}[leftmargin=*]
+  \item A \textbf{leakage audit} with a geometric copy-verification algorithm (SIFT + RANSAC + high-pass correlation)
+        and a proof that grouping by connected components removes copy leakage (Prop.~\ref{prop:groups}).
+  \item An explanation of \textbf{over-confidence on noise} by the asymptotic saturation of piecewise-affine networks
+        (Thm.~\ref{thm:hein}), confirmed by a new experiment on the frozen model (Fig.~\ref{fig:sat}).
+  \item A \textbf{distribution-free guarantee} for the review flag based on order statistics (Prop.~\ref{prop:flag}),
+        verified in-domain and shown to break under domain shift.
+  \item A \textbf{surveillance-prioritisation engine} with a formal score, a tie-aware evaluation metric
+        (Prop.~\ref{prop:tie}), a temporal evaluation protocol and pre-stated decision rules.
+\end{enumerate}
+
+% =====================================================================================================
+\section{Notation and learning setting}
+% =====================================================================================================
+An image is $x\in\R^{3\times H\times W}$ and its genus label $y\in\{1,\dots,K\}$, $K=3$. A network $f_\theta$ outputs
+logits $z=f_\theta(x)\in\R^K$ and probabilities
+\begin{equation}
+  p_k(x) = \softmax(z)_k = \frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}} .
+\end{equation}
+Training minimises the empirical risk with the cross-entropy loss over $n$ examples, possibly with class weights
+$w_k$ and an $\ell_2$ penalty:
+\begin{equation}\label{eq:erm}
+  \hat\theta = \argmin_\theta\; \frac{1}{n}\sum_{i=1}^{n} w_{y_i}\,\ell_{CE}\big(f_\theta(x_i),y_i\big) + \lambda\|\theta\|_2^2,
+  \qquad \ell_{CE}(z,y) = -\log p_y = -z_y + \log\sum_j e^{z_j}.
+\end{equation}
+
+\begin{lemma}[Gradient of the cross-entropy]\label{lem:grad}
+For one-hot $e_y$, $\nabla_z \ell_{CE}(z,y) = p - e_y$.
+\end{lemma}
+\begin{proof}
+$\partial_{z_k}\big(-z_y + \log\sum_j e^{z_j}\big) = -\1[k=y] + e^{z_k}/\sum_j e^{z_j} = p_k - \1[k=y]$.
+\end{proof}
+The gradient vanishes only when $p=e_y$, i.e.\ the loss keeps pushing the correct logit up even after the example is
+classified correctly. Any feature that separates the classes in the training set, including the background, lowers
+the loss; this is the mechanism of shortcut learning \cite{geirhos2020}.
+
+The \emph{generalisation question} of this report is whether the risk measured on a test set estimates the risk on the
+\emph{deployment} distribution $\mathcal{D}_T$. This requires (a) test examples independent of training examples and
+(b) $\mathcal{D}_\text{test}\approx\mathcal{D}_T$. Sections~\ref{sec:leak} and~\ref{sec:v2} show that (a) failed in the
+original data and (b) fails across photo sources.
+
+% =====================================================================================================
+\section{Data, duplicates and leakage-aware splitting}\label{sec:leak}
+% =====================================================================================================
+\subsection{Datasets}
+\begin{table}[H]
+\centering\small
+\caption{Data sources (all counts measured on the downloaded files).}\label{tab:data}
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}
+\toprule
+\textbf{Dataset} & \textbf{Content} & \textbf{Licence} \\\midrule
+MosqVision-3K \cite{mosqvision3k} & 3{,}000 images $224\times224$, 1{,}000 per genus; only 1{,}081 byte-unique files & CC BY 4.0 \\
+Mosquito Alert 2023 \cite{mosquitoalert2023} & 10{,}357 smartphone photos, one box each, 6 classes & CC BY-NC-SA 4.0 \\
+GBIF \cite{gbif} & 65{,}016 Culicidae records (2000--2025, 7 countries); 47{,}181 kept after filtering & per record \\
+NASA POWER \cite{nasapower} & daily temperature, rainfall, humidity, wind, radiation & open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Perceptual hashing and why it fails on plain backgrounds}
+\begin{definition}[pHash]
+Let $g\in\R^{32\times32}$ be the grey-level image after resizing and $G=\mathrm{DCT}_2(g)$ its orthonormal 2-D discrete
+cosine transform. Keep the $8\times8$ lowest frequencies $c=(G_{uv})_{u,v<8}$ and the median $m$ of the 63 non-DC
+coefficients. The hash is the bit vector $h=\1[c>m]\in\{0,1\}^{64}$, and two images are compared with the Hamming
+distance $d_H(h,h')=\sum_b |h_b-h'_b|$. Mirror and rotation copies are handled by the dihedral group
+$D_4=\{\text{8 rotations/reflections}\}$: $d(x,x')=\min_{\sigma\in D_4} d_H(h(\sigma x),h(x'))$.
+\end{definition}
+
+\begin{proposition}[Background dominance]\label{prop:bg}
+Write the grey image as $g = b + a\,s$ where $b$ is a smooth background, $s$ the (zero-mean, bounded) insect pattern
+with $\|s\|_2\le 1$ and $a\ge 0$ its amplitude, proportional to the share of the frame the insect covers. Then each
+low-frequency coefficient satisfies $|c_{uv}(g)-c_{uv}(b)|\le a$. Hence, if every non-DC coefficient of $b$ is
+further than $2a$ from the median of $b$'s coefficients, the hash of $g$ equals the hash of $b$: two \emph{different} insects photographed on
+similar backgrounds receive the same hash.
+\end{proposition}
+\begin{proof}
+The DCT is linear and orthonormal, so $c_{uv}(g)=c_{uv}(b)+a\,c_{uv}(s)$ and
+$|c_{uv}(s)|\le\|\mathrm{DCT}(s)\|_2=\|s\|_2\le1$ (Parseval). Every coefficient moves by at most $a$, so the median
+of the 63 coefficients also moves by at most $a$ (the median is 1-Lipschitz in the sup norm). A coefficient whose
+distance to the median exceeds $2a$ therefore stays on the same side, and no bit changes.
+\end{proof}
+On Mosquito Alert, where the insect typically covers a small part of the photo, this predicted failure was observed:
+with a 4-bit threshold, \textbf{16{,}922 cross-label links outnumbered 13{,}178 same-label links}, groups of 704
+``identical'' images appeared, and 1{,}485 images were wrongly excluded from the first split.
+
+\subsection{Geometric verification}
+A candidate pair $(A,B)$ is accepted as a copy only if one image can be mapped onto the other:
+\begin{enumerate}
+  \item SIFT keypoints \cite{lowe2004} are matched with Lowe's ratio test (ratio $0.8$).
+  \item RANSAC \cite{fischler1981} estimates a similarity transform $T(u)=sR_\phi u+t$ supported by at least 8 inliers.
+  \item $A$ is warped by $T$ and compared with $B$ on the fine detail
+        $\tilde x = x - G_\sigma * x$ ($\sigma=3$ px) by normalised cross-correlation over the overlap $\Omega$
+        (which must cover at least 35\% of $B$):
+        \begin{equation}
+          \rho(A,B) = \frac{\sum_{u\in\Omega}(\tilde A_T(u)-\bar{\tilde A}_T)(\tilde B(u)-\bar{\tilde B})}
+          {\sqrt{\sum_{u\in\Omega}(\tilde A_T(u)-\bar{\tilde A}_T)^2}\sqrt{\sum_{u\in\Omega}(\tilde B(u)-\bar{\tilde B})^2}} .
+        \end{equation}
+        The pair is a copy if $\rho\ge0.60$; mirrored copies are tested by flipping $A$.
+\end{enumerate}
+Removing the low-pass part $G_\sigma*x$ discards lighting and plain background, precisely the component that misled
+pHash (Prop.~\ref{prop:bg}). On MosqVision-3K the method found 483 copy pairs among 1{,}081 unique files,
+\textbf{none across two labels}, confirmed 416 of 462 pHash pairs and found 67 shifted or zoomed copies pHash missed.
+
+\subsection{Grouped splits}
+\begin{proposition}[Grouping removes copy leakage]\label{prop:groups}
+Let $\mathcal{G}=(V,E)$ be the graph whose vertices are images and whose edges are verified copy pairs, and let the
+split assign whole connected components to partitions. Then no two images connected by a chain of copies are in
+different partitions; in particular no verified copy pair crosses train/validation/test.
+\end{proposition}
+\begin{proof}
+``Being joined by a path'' is an equivalence relation (reflexive, symmetric, transitive), whose classes are the
+connected components. Assigning each class to one partition puts both ends of every path, and therefore of every
+edge, in the same partition.
+\end{proof}
+Transitivity matters: if $A\sim B$ (mirror) and $B\sim C$ (crop), $A$ and $C$ must stay together even if their direct
+comparison fails. Components are computed with union--find in $O(|E|\,\alpha(|V|))$. Applied to the data:
+MosqVision-3K shrinks from 3{,}000 files to \textbf{about 645 independent photographs} (only 20 \emph{Culex});
+Mosquito Alert forms 10{,}306 groups from 10{,}356 photos and shares \textbf{no} photograph with MosqVision-3K.
+
+% =====================================================================================================
+\section{Baseline V1: a CNN trained from scratch, and its audit}\label{sec:v1}
+% =====================================================================================================
+\subsection{Architecture, parameters and receptive field}
+Four blocks $[\mathrm{Conv}_{3\times3}\to\mathrm{BN}\to\mathrm{ReLU}\to\mathrm{MaxPool}_{2\times2}]$ with
+$32,64,128,256$ filters on $128\times128$ inputs, then global average pooling (GAP), dropout $0.5$ and a linear layer.
+A convolution from $C_\text{in}$ to $C_\text{out}$ channels has $9C_\text{in}C_\text{out}+C_\text{out}$ parameters and
+BN adds $2C_\text{out}$:
+\begin{equation}
+  960 + 18{,}624 + 74{,}112 + 295{,}680 + (256\cdot3+3) = \mathbf{390{,}147}.
+\end{equation}
+The receptive field follows the recurrence $r_\ell=r_{\ell-1}+(k_\ell-1)j_{\ell-1}$, $j_\ell=j_{\ell-1}s_\ell$
+($r_0=j_0=1$; kernel $k$, stride $s$). Alternating conv ($k{=}3,s{=}1$) and pooling ($k{=}2,s{=}2$):
+\begin{center}\small
+\begin{tabular}{@{}lcccccccc@{}}\toprule
+layer & c1 & p1 & c2 & p2 & c3 & p3 & c4 & p4\\\midrule
+$r_\ell$ (px) & 3 & 4 & 8 & 10 & 18 & 22 & 38 & \textbf{46}\\
+$j_\ell$ & 1 & 2 & 2 & 4 & 4 & 8 & 8 & 16\\\bottomrule
+\end{tabular}
+\end{center}
+Each final unit sees a $46\times46$ window and GAP averages the $8\times8$ grid of such windows, so \emph{background
+windows contribute to the decision with the same weight as windows on the insect}. This architectural fact makes the
+background shortcut of \S\ref{sec:shortcut} easy to learn.
+
+\subsection{Reported result and honest re-counting}
+On the original 540-row test set the model reaches \textbf{98.15\%}. Counting each photograph once and testing on
+photographs without a verified copy in training changes the meaning (Table~\ref{tab:honest}). Intervals for a
+proportion $\hat p$ over $n$ trials use the Wilson score interval \cite{wilson1927}
+\begin{equation}\label{eq:wilson}
+  \frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},\qquad z=1.96,
+\end{equation}
+which, unlike $\hat p\pm z\sqrt{\hat p(1-\hat p)/n}$, stays inside $[0,1]$ and remains informative when $\hat p$ is
+close to 1. Other intervals use the percentile bootstrap \cite{efron1993} with 1{,}000 resamples.
+\begin{table}[H]\centering\small
+\caption{The same frozen model under different counting rules.}\label{tab:honest}
+\begin{tabular}{@{}lrl@{}}\toprule
+\textbf{Test set} & \textbf{n} & \textbf{Accuracy} \\\midrule
+Original rows (duplicates counted several times) & 540 & 0.9815\\
+Byte-unique images & 163 & 0.963 (Wilson 0.922--0.983)\\
+Unique images \emph{without} a verified copy in training & 73 & 0.959\\
+\quad of which \emph{Culex} & 3 & 3/3 (too few to measure)\\
+V1 fed only the four $56\times56$ image corners & 163 & \textbf{0.736}\\
+Logistic regression on a 20-pixel border only (balanced acc.) & 163 & \textbf{0.883}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shortcut learning}\label{sec:shortcut}
+If a background statistic $b(x)$ is predictive of $y$ in the training distribution, Lemma~\ref{lem:grad} shows that
+gradient descent will use it. The last two rows of Table~\ref{tab:honest} measure this directly: without seeing the
+insect, the label is recovered far above chance ($1/3$). Grad-CAM \cite{selvaraju2017} localises the evidence: with
+feature maps $A^k$ of the last convolutional layer,
+\begin{equation}
+  \alpha_k^c = \frac{1}{Z}\sum_{i,j}\frac{\partial z_c}{\partial A^k_{ij}},\qquad
+  L^c = \mathrm{ReLU}\Big(\sum_k\alpha_k^c A^k\Big).
+\end{equation}
+\begin{figure}[H]\centering
+  \includegraphics[width=\linewidth]{gradcam_examples.png}
+  \caption{Grad-CAM of Baseline V1. For \emph{Culex} images the heat lies on the textured paper around the insect: the
+  network learned ``textured white paper $\Rightarrow$ \emph{Culex}''.}\label{fig:gradcam}
+\end{figure}
+
+\subsection{Why noise is classified with probability 1.00}\label{sec:hein}
+The audit found that uniform noise is classified as \emph{Anopheles} with probability 1.00. This is not a bug.
+\begin{theorem}[Hein et al.\ \cite{hein2019}]\label{thm:hein}
+Let $f:\R^d\to\R^K$ be a network built from affine layers, ReLU and max-pooling (batch normalisation in evaluation
+mode is affine). Then $f$ is continuous and piecewise affine on finitely many polyhedral regions. For almost every
+$x\neq0$ there is a class $k$ such that $\lim_{\alpha\to\infty} p_k(\alpha x)=1$.
+\end{theorem}
+\begin{proof}[Proof sketch]
+Each ReLU and max operation is piecewise affine; compositions of piecewise-affine maps are piecewise affine with
+finitely many linear regions $Q_r$. The ray $\{\alpha x:\alpha>0\}$ eventually stays in one unbounded region $Q_r$, on
+which $f(\alpha x)=\alpha V_r x + a_r$. If the components of $V_r x$ have a unique maximum $k$ (true for almost every
+$x$), then for $j\neq k$, $z_k-z_j=\alpha\,(V_rx)_{k}-\alpha\,(V_rx)_j + \text{const}\to+\infty$, hence
+$p_k=\big(1+\sum_{j\neq k}e^{z_j-z_k}\big)^{-1}\to1$.
+\end{proof}
+\begin{evidence}[Experiment E1 (new): saturation of the frozen V1 model]
+We fed $\alpha x$ to the frozen network for 40 uniform and 40 Gaussian noise images $x$ and
+$\alpha\in[10^{-4},10]$. The mean top probability rises from about 0.55 at $\alpha=10^{-4}$ to \textbf{1.000} from
+$\alpha=1$ onwards (Fig.~\ref{fig:sat}). The audit's ``noise $\to$ \emph{Anopheles} 1.00'' is this asymptotic regime:
+softmax confidence measures the distance to a decision boundary inside a linear region, not familiarity with the input
+\cite{hendrycks2017}. The remedy is architectural: a detector that can answer ``no mosquito'' (\S\ref{sec:det}).
+\end{evidence}
+\begin{figure}[H]\centering
+  \includegraphics[width=0.62\linewidth]{fig_softmax_saturation.png}
+  \caption{Experiment E1. Maximum softmax probability of the frozen Baseline V1 along rays $\alpha x$ of noise images
+  (line: mean; band: min--max over 40 images). Dips near $\alpha\approx0.2$ are crossings between linear regions.}
+  \label{fig:sat}
+\end{figure}
+
+\subsection{Calibration}
+With $M$ confidence bins $B_m$, the expected calibration error is
+$\mathrm{ECE}=\sum_m\frac{|B_m|}{n}\,|\mathrm{acc}(B_m)-\mathrm{conf}(B_m)|$ \cite{guo2017}. Temperature scaling
+replaces $z$ by $z/T$ with $T$ fitted by minimising the validation negative log-likelihood.
+\begin{proposition}\label{prop:temp}
+Temperature scaling never changes the predicted class, hence never changes accuracy.
+\end{proposition}
+\begin{proof}
+For $T>0$, $u\mapsto e^{u/T}$ is strictly increasing and the softmax denominator is common to all classes, so
+$\argmax_k p_k(z/T)=\argmax_k z_k$.
+\end{proof}
+On unique test images ECE fell from 0.031 to 0.021 with $T=0.59$, but the 0.40 ``uncertain'' flag caught \textbf{0 of
+6 errors}: calibration on in-domain data says nothing about inputs outside the training distribution
+(Theorem~\ref{thm:hein}).
+
+% =====================================================================================================
+\section{Detection with YOLOv8n}\label{sec:det}
+% =====================================================================================================
+\subsection{Model and losses}
+YOLOv8 \cite{ultralytics2023} is an anchor-free one-stage detector. For each location of three feature scales it
+predicts a class score and four distances to the box sides. Training combines three losses with Ultralytics' default
+gains ($\lambda_\text{box}=7.5$, $\lambda_\text{cls}=0.5$, $\lambda_\text{dfl}=1.5$):
+\begin{equation}
+  \mathcal{L} = \lambda_\text{box}\,\mathcal{L}_\text{CIoU} + \lambda_\text{cls}\,\mathcal{L}_\text{BCE}
+               + \lambda_\text{dfl}\,\mathcal{L}_\text{DFL}.
+\end{equation}
+\textbf{IoU and CIoU.} For a predicted box $B$ and a ground truth $B^\star$, $\mathrm{IoU}=|B\cap B^\star|/|B\cup
+B^\star|$. Complete-IoU \cite{zheng2020} adds the normalised centre distance and an aspect-ratio term:
+\begin{equation}
+  \mathcal{L}_\text{CIoU} = 1-\mathrm{IoU}+\frac{\rho^2(\mathbf{b},\mathbf{b}^\star)}{c^2}+\alpha v,\quad
+  v=\frac{4}{\pi^2}\Big(\arctan\frac{w^\star}{h^\star}-\arctan\frac{w}{h}\Big)^2,\quad \alpha=\frac{v}{(1-\mathrm{IoU})+v},
+\end{equation}
+where $\rho$ is the distance between box centres and $c$ the diagonal of the smallest enclosing box. Unlike
+$1-\mathrm{IoU}$, it has a non-zero gradient when boxes do not overlap.
+
+\textbf{Distribution focal loss.} Each side distance $y$ is predicted as a discrete distribution $S$ over integer bins;
+with $y_i\le y\le y_{i+1}$ \cite{li2020gfl},
+\begin{equation}
+  \mathcal{L}_\text{DFL}(S,y) = -\big[(y_{i+1}-y)\log S_i + (y-y_i)\log S_{i+1}\big],
+\end{equation}
+whose minimiser places mass on the two neighbouring bins so that $\E_S[\text{bin}] = y$ exactly.
+
+\textbf{Assignment.} Positives are chosen by the task-aligned metric $t=s^{\alpha}\,u^{\beta}$ (classification score
+$s$, IoU $u$) \cite{feng2021tood}, which favours locations that are good at both tasks.
+
+\textbf{Average precision.} With precision $P(r)$ as a function of recall, interpolated to be non-increasing,
+$\mathrm{AP}=\int_0^1 \max_{r'\ge r}P(r')\,dr$; mAP@50 uses IoU $\ge 0.5$ and mAP@50:95 averages ten thresholds
+$0.50,0.55,\dots,0.95$ \cite{lin2014}.
+
+\subsection{Results}
+The single-class detector was fine-tuned from COCO weights (640 px, 30 epochs, patience 8, seed 42, Tesla T4).
+\begin{table}[H]\centering\small
+\caption{YOLOv8n on 1{,}491 held-out Mosquito Alert photographs (one box each).}\label{tab:yolo}
+\begin{tabular}{@{}lr@{}}\toprule
+Precision / Recall & 0.964 / 0.968\\
+mAP@50 / mAP@50:95 & \textbf{0.985} / 0.752\\
+Found at IoU $\ge0.5$, conf.\ $\ge0.25$ & \textbf{1{,}452/1{,}491 = 0.974} (Wilson 0.964--0.981)\\
+Trivial baseline: always the median training box & IoU $\ge0.5$ on 0.086 of images\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+  \begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{BoxPR_curve.png}\caption{Precision--recall.}\end{subfigure}\hfill
+  \begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{BoxF1_curve.png}\caption{F1 vs.\ confidence.}\end{subfigure}
+  \caption{Detection curves on the held-out set.}
+\end{figure}
+\begin{evidence}[The detector answers ``no mosquito'' where the classifier could not]
+On 300 images without a mosquito (200 background patches, 50 plain colours, 50 noise images), the detector at
+confidence 0.40 raised only \textbf{3 false alarms}, and it found a mosquito in 1{,}067 of 1{,}081 photographs of
+\emph{another} dataset (98.7\%). Where V1 called noise ``\emph{Anopheles}, 1.00'', the detector returns nothing.
+\end{evidence}
+
+% =====================================================================================================
+\section{Classifier V2: transfer learning and domain shift}\label{sec:v2}
+% =====================================================================================================
+\subsection{ConvNeXt-Tiny and linear probing}
+ConvNeXt \cite{liu2022} stacks residual blocks
+\begin{equation}
+  x \mapsto x + \gamma\odot W_2\,\mathrm{GELU}\big(W_1\,\mathrm{LN}(\mathrm{DWConv}_{7\times7}(x))\big),
+\end{equation}
+with a depth-wise $7\times7$ convolution, layer normalisation, a $4\times$ inverted bottleneck ($W_1$, $W_2$ are
+$1\times1$ convolutions) and a learnable layer scale $\gamma$, in four stages of 96, 192, 384, 768 channels. We freeze
+the ImageNet-pretrained backbone $\phi:\R^{3\times224\times224}\to\R^{768}$ and learn only a linear head on a square
+crop around the mosquito (longest box side $\times1.10$). The head is multinomial logistic regression
+\begin{equation}\label{eq:probe}
+  \min_{W,b}\; C\sum_{i=1}^n w_{y_i}\,\ell_{CE}\big(W\phi(x_i)+b,\;y_i\big) + \tfrac12\|W\|_F^2,
+  \qquad w_k=\frac{n}{K\,n_k},
+\end{equation}
+with balanced class weights and $C\in\{10^{-3},10^{-2},10^{-1},1\}$ chosen on validation macro-F1.
+
+\begin{proposition}[The probe has a unique optimum]\label{prop:convex}
+Problem~\eqref{eq:probe} is strictly convex in $W$; it has a unique minimiser in $W$ and any local minimum is global.
+\end{proposition}
+\begin{proof}
+$z\mapsto\log\sum_j e^{z_j}$ is convex (its Hessian $\mathrm{diag}(p)-pp^\top$ is positive semi-definite since
+$v^\top(\mathrm{diag}(p)-pp^\top)v=\mathrm{Var}_{k\sim p}(v_k)\ge0$), and $-z_y$ is linear, so $\ell_{CE}$ is convex in
+$z$. Composition with the affine map $(W,b)\mapsto W\phi(x_i)+b$ preserves convexity, positive weights $Cw_{y_i}$
+preserve it, and $\frac12\|W\|_F^2$ is strictly convex in $W$. A strictly convex function has at most one minimiser,
+and every local minimum of a convex function is global.
+\end{proof}
+This is why linear probing is reproducible (no dependence on initialisation) and cheap: the risk of the earlier
+``shortcut'' is moved to the \emph{features}, which are fixed by ImageNet pre-training rather than learned from the
+biased dataset \cite{kornblith2019}.
+
+\subsection{Results within and across datasets}
+Metrics: accuracy, balanced accuracy $\frac1K\sum_k\mathrm{recall}_k$ \cite{brodersen2010}, macro-F1.
+\begin{table}[H]\centering\small
+\caption{Classifier V2 (from \texttt{classifier\_v2/summary.csv}).}\label{tab:v2}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+\textbf{Trained on} & \textbf{Tested on} & \textbf{n} & \textbf{Acc.} & \textbf{Bal.\ acc.} & \textbf{Macro-F1}\\\midrule
+Mosquito Alert & its test set & 1{,}460 & 0.959 & \textbf{0.771} & 0.740\\
+Mosquito Alert & MosqVision-3K (external) & 1{,}081 & 0.463 & 0.627 & 0.454\\\midrule
+MosqVision-3K & its test set & 162 & 1.000 & 1.000 & 1.000\\
+MosqVision-3K & Mosquito Alert (external) & 9{,}734 & 0.492 & 0.574 & 0.377\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+  \includegraphics[width=0.78\linewidth]{chart_v2_cross_dataset.png}
+  \caption{Balanced accuracy within and across datasets.}
+\end{figure}
+
+\subsection{A bound that explains the drop}
+Let $\epsilon_S(h)$ and $\epsilon_T(h)$ be the error of a classifier $h$ on the source and target distributions.
+\begin{theorem}[Ben-David et al.\ \cite{bendavid2010}]
+For a hypothesis class $\mathcal{H}$ and any $h\in\mathcal{H}$,
+\begin{equation}
+  \epsilon_T(h)\;\le\;\epsilon_S(h)+\tfrac12\,d_{\mathcal{H}\Delta\mathcal{H}}(\mathcal{D}_S,\mathcal{D}_T)+\lambda^\star,
+  \qquad \lambda^\star=\min_{h'\in\mathcal{H}}\big[\epsilon_S(h')+\epsilon_T(h')\big].
+\end{equation}
+\end{theorem}
+A small source error does not bound the target error when the two image distributions are far apart in the
+divergence $d_{\mathcal{H}\Delta\mathcal{H}}$, i.e.\ when a classifier can easily tell which source a photo comes from.
+Here this is the case: MosqVision-3K photos are mostly specimens on paper or in the lab, Mosquito Alert photos are
+taken at home on walls and hands. The model trained on MosqVision-3K is perfect on its own test set
+($\epsilon_S=0$) and reaches 0.492 accuracy outside: the signature of a large divergence term and of the dataset
+shortcut found in \S\ref{sec:shortcut}. \emph{Within-source scores must therefore always be reported together with a
+cross-source test.}
+
+\subsection{A review flag with a guarantee}\label{sec:flag}
+A prediction is flagged ``uncertain -- expert review'' when its top probability is below $\tau=0.737$, the 5\%
+quantile of the confidences of the 1{,}460 Mosquito Alert validation crops.
+\begin{proposition}[Flag rate under exchangeability]\label{prop:flag}
+Let $S_1,\dots,S_n$ be validation confidences and $S_{n+1}$ the confidence of a new image, and assume the
+$n+1$ values are exchangeable and almost surely distinct. If $\tau=S_{(k)}$ is the $k$-th smallest validation value,
+then $\Prob(S_{n+1}<\tau)=\frac{k}{n+1}$.
+\end{proposition}
+\begin{proof}
+By exchangeability, the rank $R$ of $S_{n+1}$ among the $n+1$ values is uniform on $\{1,\dots,n+1\}$. The event
+$S_{n+1}<S_{(k)}$ means that at most $k-1$ validation values lie below $S_{n+1}$, i.e.\ $R\le k$. Hence
+$\Prob(S_{n+1}<\tau)=\Prob(R\le k)=k/(n+1)$.
+\end{proof}
+This is the order-statistics argument behind conformal prediction \cite{vovk2005,angelopoulos2021}. It guarantees the
+\emph{flag rate} (here $k/(n+1)\approx0.05$), not the accuracy, and only \emph{when new images come from the same
+distribution}. Figure~\ref{fig:conf} checks both sides of the statement.
+\begin{evidence}[The guarantee holds in-domain and breaks under shift]
+Share of images below $\tau$: \textbf{0.051} on validation (by construction), \textbf{0.072} on the Mosquito Alert test
+set (close to the guaranteed 0.05), but \textbf{0.351} on MosqVision-3K, where exchangeability is violated. In-domain
+the flag is useful: unflagged test images are 98.0\% correct ($n=1{,}355$) against 68.6\% for flagged ones ($n=105$),
+and the flag catches 33 of the 60 errors. On the external set, flagged and unflagged accuracies are equal (45.6\% vs.\
+46.7\%): \emph{the flag says that the input is unusual, not that the answer is wrong}.
+\end{evidence}
+\begin{figure}[H]\centering
+  \includegraphics[width=0.74\linewidth]{fig_v2_confidence.png}
+  \caption{Confidence of Classifier V2 (trained on Mosquito Alert) on validation, test and external photos, with the
+  review threshold $\tau$.}\label{fig:conf}
+\end{figure}
+
+% =====================================================================================================
+\section{Segmentation with SAM 2 and U-Net}\label{sec:seg}
+% =====================================================================================================
+\subsection{Model, loss and metrics}
+U-Net \cite{ronneberger2015} with a ResNet-34 encoder \cite{he2016}: the encoder halves the resolution five times, the
+decoder upsamples and concatenates the encoder feature of the same scale (skip connections), so thin legs are not lost.
+Reference masks come from SAM~2 \cite{ravi2024} prompted with the annotated box and reviewed by hand (278 accepted of
+300, 49 edited). For predicted probabilities $p_i$ and reference $g_i\in\{0,1\}$, the loss is
+\begin{equation}
+  \mathcal{L} = -\frac1N\sum_i\big[g_i\log p_i+(1-g_i)\log(1-p_i)\big]
+  \;+\;\Big(1-\frac{2\sum_i p_ig_i+1}{\sum_ip_i+\sum_ig_i+1}\Big),
+\end{equation}
+where the soft Dice term \cite{milletari2016} counteracts the imbalance between the small insect and the large
+background (the $+1$ smooths empty masks). Overlap is measured by
+$J=\frac{|P\cap G|}{|P\cup G|}$ (IoU) and $D=\frac{2|P\cap G|}{|P|+|G|}$ (Dice).
+
+\begin{proposition}[Dice and IoU are equivalent rankings]\label{prop:dice}
+For any non-empty masks, $D=\dfrac{2J}{1+J}$ and $J=\dfrac{D}{2-D}$. Consequently $D\ge J$, with equality only if $J\in\{0,1\}$,
+and both metrics order predictions identically.
+\end{proposition}
+\begin{proof}
+Let $a=|P\cap G|$ and $u=|P\cup G|=|P|+|G|-a$. Then $J=a/u$ and $D=2a/(u+a)=2(a/u)/(1+a/u)=2J/(1+J)$. Solving for $J$
+gives $J=D/(2-D)$. The map $J\mapsto 2J/(1+J)$ has derivative $2/(1+J)^2>0$, so it is strictly increasing; and
+$2J/(1+J)-J=J(1-J)/(1+J)\ge0$ with equality iff $J\in\{0,1\}$.
+\end{proof}
+Figure~\ref{fig:dice} verifies the identity on the 48 test images: the largest deviation from $2J/(1+J)$ is
+$2.2\times10^{-16}$, i.e.\ floating-point rounding. Note that the identity holds per image; the \emph{mean} Dice is not
+$2\bar J/(1+\bar J)$ because the map is concave (Jensen), which is why Table~\ref{tab:seg} reports both.
+
+\subsection{Results}
+\begin{table}[H]\centering\small
+\caption{Segmentation on 48 test photographs: agreement with SAM~2-assisted masks (mean over seeds 42--44; 95\% bootstrap CI).}\label{tab:seg}
+\begin{tabular}{@{}lccc@{}}\toprule
+\textbf{Method} & \textbf{IoU} & \textbf{Dice} & \textbf{Boundary F (2 px)}\\\midrule
+Filled bounding box (baseline) & 0.148 & 0.255 & 0.008\\
+\textbf{U-Net} & \textbf{0.812} (0.773--0.843) & \textbf{0.890} (0.863--0.912) & \textbf{0.779} (0.722--0.826)\\
+\quad seed 42 / 43 / 44 (Dice) & \multicolumn{3}{c}{0.894 / 0.876 / 0.899}\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+  \begin{subfigure}{0.44\linewidth}\includegraphics[width=\linewidth]{fig_dice_iou.png}\caption{Prop.~\ref{prop:dice} on test images.}\label{fig:dice}\end{subfigure}\hfill
+  \begin{subfigure}{0.52\linewidth}\includegraphics[width=\linewidth]{chart_unet_curves.png}\caption{Training loss and validation Dice.}\end{subfigure}
+  \caption{U-Net: metric identity and training curves for three seeds.}
+\end{figure}
+
+% =====================================================================================================
+\section{Environmental suitability: where and when}\label{sec:env}
+% =====================================================================================================
+\subsection{Presence--background formulation}
+GBIF holds \emph{presences} only. For a genus $g$, a unit is a cell--month $u=(c,t)$; positives are units with a
+record of $g$, and the background is a \textbf{target group}: units where another mosquito was recorded
+\cite{phillips2009}. Both classes then share the same observer bias. With $f_1$ and $f_0$ the feature densities of positives and
+background and $\pi$ the share of positives, a calibrated classifier estimates
+\begin{equation}
+  \eta(\mathbf{x}) = \frac{\pi f_1(\mathbf{x})}{\pi f_1(\mathbf{x})+(1-\pi)f_0(\mathbf{x})}
+  = \Big(1+\frac{1-\pi}{\pi}\,\frac{f_0(\mathbf{x})}{f_1(\mathbf{x})}\Big)^{-1},
+\end{equation}
+a strictly increasing function of the ratio $f_1/f_0$. Ranking cells by $\eta$ is therefore ranking them by how much
+more typical their weather is of recorded \emph{Aedes} than of recorded mosquitoes in general: a \emph{relative}
+suitability, not a probability of presence.
+
+\textbf{Features} (32, all from the past): temperature mean/min/max, rainfall, humidity, wind and radiation aggregated
+over the 7, 14, 30 and 90 days before the unit, two recent-change features, and the season
+\begin{equation}
+  \big(\sin\tfrac{2\pi m}{12},\ \cos\tfrac{2\pi m}{12}\big),\qquad m\in\{1,\dots,12\}.
+\end{equation}
+\begin{proposition}
+The circular encoding makes December and January neighbours: the Euclidean distance between months $m$ and $m'$ is
+$2\sin\big(\pi\,\delta/12\big)$ with $\delta=\min(|m-m'|,12-|m-m'|)$.
+\end{proposition}
+\begin{proof}
+Both points lie on the unit circle with angle difference $\Delta=2\pi(m-m')/12$; the chord length is
+$|2\sin(\Delta/2)|$, which depends only on the circular difference $\delta$.
+\end{proof}
+\textbf{Model.} A Random Forest \cite{breiman2001} of $B=300$ trees. If each tree has variance $\sigma^2$ and pairwise
+correlation $\rho$, the variance of their average is
+\begin{equation}
+  \mathrm{Var}\Big(\frac1B\sum_{b=1}^Bt_b\Big)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2,
+\end{equation}
+so bagging and random feature subsets reduce variance by lowering $\rho$; XGBoost \cite{chen2016} was compared.
+
+\subsection{Evaluation: PR-AUC against the right baselines}
+\begin{proposition}[The random baseline of PR-AUC is the prevalence]\label{prop:prev}
+If scores are independent of labels, the expected precision at every recall level equals the prevalence
+$\pi=\frac{n_+}{n}$; hence the expected average precision of a random ranking is $\pi$ (up to $O(1/n)$).
+\end{proposition}
+\begin{proof}
+Under a random permutation, the $k$ top-ranked items are a uniform random subset of size $k$, so the expected number of
+positives among them is $k\pi$ and the expected precision is $\pi$ for every $k$. Average precision is a weighted
+average of precisions at the positive ranks, whose expectation is $\pi$ up to a finite-sample correction.
+\end{proof}
+This is why every PR-AUC below is compared with the prevalence and with two trivial models: \emph{month only} and
+\emph{location only}. Validation uses $2^\circ$ spatial blocks (5 folds) and the most recent years \cite{roberts2017}.
+\begin{table}[H]\centering\small
+\caption{PR-AUC on held-out data (Random Forest, target-group background).}\label{tab:env}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+\textbf{Genus} & \textbf{Validation} & \textbf{Prevalence} & \textbf{Climate} & \textbf{Month only} & \textbf{Location only}\\\midrule
+\emph{Aedes} & new regions & 0.687 & \textbf{0.850} & 0.762 & 0.817\\
+\emph{Aedes} & after 2022 & 0.731 & \textbf{0.867} & 0.785 & 0.832\\
+\emph{Anopheles} & new regions & 0.067 & 0.108 & 0.080 & \textbf{0.171}\\
+\emph{Culex} & new regions & 0.316 & \textbf{0.516} & 0.442 & 0.467\\
+\emph{Culex} & after 2023 & 0.298 & 0.307 & 0.259 & \textbf{0.426}\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{finding}[What climate adds]
+For \emph{Aedes}, climate beats both baselines in both validations (+0.03 to +0.04 over location alone) and its map is
+stable under a different background (Spearman 0.62): the only model that passed both checks. Permutation importance
+puts \textbf{night-time (minimum) temperature} first. The \emph{Anopheles} and \emph{Culex} maps did not pass and are
+not used.
+\end{finding}
+\subsection{When to look: seasons in Morocco}
+The monthly maps average 2016--2025. Figure~\ref{fig:seasons} gives the typical year for five Moroccan cells. Tangier
+peaks in \textbf{July--September} (0.75--0.79) and is lowest in January--February (0.27); this is what the platform's
+action plan turns into ``best months to look''.
+\begin{figure}[H]\centering
+  \includegraphics[width=0.74\linewidth]{fig_seasons_morocco.png}
+  \caption{Relative \emph{Aedes} suitability by month (climate 2016--2025) in five Moroccan $0.5^\circ$ cells.}\label{fig:seasons}
+\end{figure}
+
+% =====================================================================================================
+\section{Surveillance prioritisation: where to look next}\label{sec:prio}
+% =====================================================================================================
+\subsection{The score}
+For a genus $g$, an as-of year $Y$ and a cell $c$ with grid neighbours $\mathcal{N}(c)$ (the 8 surrounding cells),
+let $n_{c',t}$ be the number of months of year $t$ with a record of $g$ in $c'$. With half-life $h=3$ years:
+\begin{align}
+  E(c) &= \sum_{c'\in\mathcal{N}(c)}\ \sum_{t\le Y} n_{c',t}\;2^{-(Y-t)/h}
+         &&\text{(recency-weighted nearby evidence)}\\
+  I_\text{near}(c) &= \frac{\log(1+E(c))}{\log\big(1+\max_{c''}E(c'')\big)}\in[0,1]
+         &&\text{(log scaling)}\\
+  I_\text{gap}(c) &= 1-\frac{\log(1+N_c)}{\log(1+\max_{c''}N_{c''})}
+         &&(N_c:\text{months with any mosquito record})\\
+  s(c) &= \frac{\sum_k w_k\,I_k(c)}{\sum_k w_k\,\1[I_k(c)\ \text{defined}]}
+         &&\text{(weighted mean of available indicators)}
+\end{align}
+The cell itself is excluded from $E(c)$: the score asks whether a place \emph{near} recent evidence lacks recent
+evidence. Cells with a record of $g$ in the last 5 years are labelled \emph{known recent presence} (monitor, not ranked);
+cells with $E(c)=0$ and no usable suitability are \emph{insufficient information}; the remaining cells are ranked and
+the top 10\% are \emph{high}, the next 20\% \emph{moderate}. Unverified AI observations never enter $s(c)$.
+
+\begin{remark}[Monotone invariance]
+Rankings, PR-AUC and top-$k$ recall depend on $s$ only through its order. With a single active indicator
+($w_\text{near}=1$, others $0$, see below), the log scaling is strictly increasing in $E$, so the deployed ranking is the
+ranking by recency-weighted nearby evidence itself. This is why the evaluation shows identical numbers for ``engine''
+and ``nearby only'', and why weight perturbations in $[0.5,1.5]$ left the ranking unchanged (rank correlation 1.00).
+\end{remark}
+
+\subsection{Evaluation protocol}
+Every input uses records up to a cutoff $Y_0=2020$ (a guard raises an error if a later record reaches the score).
+Candidates are cells without any record of $g$ up to $Y_0$; the label is $y_c=1$ if $c$ gets its \emph{first} record of
+$g$ in 2021--2023 (2024--2025 are excluded because of reporting delay). Metrics: average precision and the share of
+new cells found in the top $5/10/20\%$, with 1{,}000 bootstrap resamples of cells.
+
+\begin{proposition}[Tie-aware top-$k$ recall]\label{prop:tie}
+Let $s_{(k)}$ be the $k$-th largest score, $A=\{c: s_c>s_{(k)}\}$ and $T=\{c:s_c=s_{(k)}\}$, so $k-|A|$ cells must be
+drawn from $T$. If ties are broken uniformly at random, the expected recall in the top $k$ is
+\begin{equation}
+  \E[\mathrm{Recall@}k] = \frac{1}{n_+}\Big(\sum_{c\in A}y_c \;+\; (k-|A|)\,\frac{1}{|T|}\sum_{c\in T}y_c\Big).
+\end{equation}
+\end{proposition}
+\begin{proof}
+Cells in $A$ are always selected. A uniformly random subset of size $m=k-|A|$ of $T$ contains each element of $T$ with
+probability $m/|T|$; by linearity of expectation the expected number of positives drawn from $T$ is
+$m\cdot\frac{1}{|T|}\sum_{c\in T}y_c$. Dividing by the number of positives $n_+$ gives the recall.
+\end{proof}
+This matters here because many cells share the score $0$; an arbitrary tie order would make the metric depend on the
+order of the file. The implementation (\texttt{found\_in\_top}) computes exactly this expectation.
+
+\subsection{Pre-stated decision rules}
+Two design choices were decided by rules written \emph{before} the corresponding result was seen:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Coverage gap.} In a development period (cutoff 2017, labels 2018--2020), adding $I_\text{gap}$ to the
+        nearby evidence lowered PR-AUC for \emph{Aedes} by $-0.072$ (95\% CI $-0.110$ to $-0.036$) and for \emph{Culex}
+        by $-0.036$ ($-0.053$ to $-0.020$). Its weight was therefore set to 0; coverage is shown as a separate map layer.
+  \item \textbf{Suitability.} Rule: enter the score only if adding a suitability model \emph{trained on data up to 2020}
+        (to avoid leakage from the label years) raises PR-AUC with a 95\% interval above 0. Result: $-0.005$
+        ($-0.057$ to $+0.048$). Rule not met: suitability is used to answer \emph{when} (\S\ref{sec:env}), not \emph{where}.
+\end{enumerate}
+
+\subsection{Results}
+\begin{table}[H]\centering\small
+\caption{Temporal evaluation, all candidate cells (cutoff 2020, labels 2021--2023).}\label{tab:prio}
+\begin{tabular}{@{}llrrr@{}}\toprule
+\textbf{Genus} & \textbf{Ranking} & \textbf{PR-AUC (95\% CI)} & \textbf{Top 10\% (95\% CI)} & \textbf{Top 20\%}\\\midrule
+\emph{Aedes} & Engine & \textbf{0.443} (0.370--0.526) & \textbf{48\%} (40--54\%) & 76\%\\
+\footnotesize 1{,}591 cells, 176 new & Engine + suitability & 0.438 (0.360--0.520) & 45\% (38--51\%) & 63\%\\
+ & Coverage gap only & 0.088 (0.075--0.102) & 7\% & 15\%\\
+ & Random & 0.111 & 10\% & 20\%\\\midrule
+\emph{Culex} & Engine & \textbf{0.343} (0.290--0.410) & \textbf{32\%} (27--37\%) & 49\%\\
+\footnotesize 1{,}656 cells, 233 new & Random & 0.141 & 10\% & 20\%\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+  \includegraphics[width=0.98\linewidth]{fig_surveillance_prauc.png}
+  \caption{PR-AUC of the engine and its alternatives with 95\% bootstrap intervals.}
+\end{figure}
+\begin{figure}[H]\centering
+  \includegraphics[width=0.6\linewidth]{fig_surveillance_topk.png}
+  \caption{Share of new cells found when only the top 5, 10 or 20\% of cells are checked.}\label{fig:topk}
+\end{figure}
+\begin{finding}[Answer to RQ6]
+Checking the top 10\% of cells would have found \textbf{48\%} of the cells where \emph{Aedes} was first reported in
+2021--2023, \textbf{4.8 times} the random rate; for \emph{Culex}, 32\% (3.2 times). PR-AUC is 4.0 and 2.4 times the
+prevalence. For Morocco, the engine designates one high-priority \emph{Aedes} cell, Tangier ($35.75^\circ$N,
+$5.75^\circ$W): \emph{Aedes} was recorded recently in 4 of its 8 neighbours while the cell itself has only records up
+to 2018. \emph{Anopheles} was not evaluated (26 new cells, below the pre-set minimum of 30).
+\end{finding}
+Records follow observers, so the label is the first \emph{report}, not the first arrival; the ``surveyed before and
+during'' universe (cells sampled in both periods; 108 cells for \emph{Aedes}) reduces this bias, and there the engine
+still exceeds random (PR-AUC 0.719 vs.\ 0.620).
+
+% =====================================================================================================
+\section{From models to a working system}
+% =====================================================================================================
+The four engines are integrated in a web platform (Next.js, FastAPI, SQLite). A health team opens an \emph{action plan}
+per country that answers the three operational questions with the results of this report: \textbf{where} (the ranking
+of \S\ref{sec:prio}), \textbf{when} (the typical-year suitability of \S\ref{sec:env} and live NASA weather), and
+\textbf{what was found} (field visits recorded by a coordinator and confirmed only by an expert; a confirmed finding
+becomes a record and updates the ranking). Photo analysis runs detection, segmentation, classification with the review
+flag of \S\ref{sec:flag}, and Grad-CAM; an expert approves, corrects or rejects each prediction, and AI outputs and
+expert decisions are stored separately (append-only). The code base has 110 automated tests.
+
+% =====================================================================================================
+\section{Discussion}
+% =====================================================================================================
+\textbf{What the mathematics explained.} Three observed behaviours have exact explanations: hashing failed because a
+small insect cannot move low-frequency DCT coefficients (Prop.~\ref{prop:bg}); the baseline was confident on noise
+because ReLU networks saturate along rays (Thm.~\ref{thm:hein}, Exp.~E1); the review flag's rate held in-domain and
+broke across sources because its guarantee rests on exchangeability (Prop.~\ref{prop:flag}).
+
+\textbf{Threats to validity.} Few independent \emph{Culex} photographs in MosqVision-3K and few \emph{Anopheles} in
+Mosquito Alert; segmentation references are SAM~2-assisted masks from one annotator (agreement, not accuracy);
+occurrence records reflect observers; cells are about 50 km wide; the classifier is a single linear-probing run.
+
+\textbf{Perspectives.} Fine-tuning and calibrating ConvNeXt; conformal prediction sets with class-conditional
+guarantees; an expert-labelled test set; integrating weather forecasts into the ``when''; and a field trial with the
+Institut National d'Hygiène and a municipal hygiene office, which would add verified absences and presences to the
+evaluation.
+
+% =====================================================================================================
+\section{Conclusion}
+% =====================================================================================================
+The project shows that a useful surveillance tool needs more than an accurate network. A 98.15\% accuracy turned out
+to measure duplicated photographs and backgrounds; once data were grouped, detection, segmentation and transfer
+learning gave a pipeline that knows when there is no mosquito and flags unusual inputs, and cross-source tests exposed
+the limits of every within-source score. On the spatial side, a transparent and testable ranking anticipated where
+\emph{Aedes} would be reported next almost five times better than chance, and the climate model found its correct role
+in deciding \emph{when} to look. Each claim in this report is tied to an equation, a proof or a measured result.
+
+% =====================================================================================================
+\begin{thebibliography}{99}\small
+\bibitem{angelopoulos2021} A.~N.~Angelopoulos and S.~Bates, ``A gentle introduction to conformal prediction and
+distribution-free uncertainty quantification,'' arXiv:2107.07511, 2021.
+\bibitem{bendavid2010} S.~Ben-David, J.~Blitzer, K.~Crammer, A.~Kulesza, F.~Pereira and J.~W.~Vaughan, ``A theory of
+learning from different domains,'' \emph{Machine Learning}, vol.~79, pp.~151--175, 2010.
+\bibitem{bennouna2017} A.~Bennouna \emph{et al.}, ``First record of \emph{Stegomyia albopicta} (= \emph{Aedes
+albopictus}) in Morocco: a major threat to public health in North Africa?'' \emph{Medical and Veterinary Entomology},
+vol.~31, no.~1, pp.~102--106, 2017.
+\bibitem{breiman2001} L.~Breiman, ``Random forests,'' \emph{Machine Learning}, vol.~45, pp.~5--32, 2001.
+\bibitem{brodersen2010} K.~H.~Brodersen, C.~S.~Ong, K.~E.~Stephan and J.~M.~Buhmann, ``The balanced accuracy and its
+posterior distribution,'' in \emph{ICPR}, 2010.
+\bibitem{chen2016} T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{ACM SIGKDD}, 2016.
+\bibitem{efron1993} B.~Efron and R.~J.~Tibshirani, \emph{An Introduction to the Bootstrap}. Chapman \& Hall, 1993.
+\bibitem{feng2021tood} C.~Feng, Y.~Zhong, Y.~Gao, M.~R.~Scott and W.~Huang, ``TOOD: Task-aligned one-stage object
+detection,'' in \emph{ICCV}, 2021.
+\bibitem{fischler1981} M.~A.~Fischler and R.~C.~Bolles, ``Random sample consensus: A paradigm for model fitting with
+applications to image analysis and automated cartography,'' \emph{Communications of the ACM}, vol.~24, no.~6, 1981.
+\bibitem{gbif} GBIF: The Global Biodiversity Information Facility. \url{https://www.gbif.org}
+\bibitem{geirhos2020} R.~Geirhos \emph{et al.}, ``Shortcut learning in deep neural networks,'' \emph{Nature Machine
+Intelligence}, vol.~2, pp.~665--673, 2020.
+\bibitem{guo2017} C.~Guo, G.~Pleiss, Y.~Sun and K.~Q.~Weinberger, ``On calibration of modern neural networks,'' in
+\emph{ICML}, 2017.
+\bibitem{he2016} K.~He, X.~Zhang, S.~Ren and J.~Sun, ``Deep residual learning for image recognition,'' in \emph{CVPR}, 2016.
+\bibitem{hein2019} M.~Hein, M.~Andriushchenko and J.~Bitterwolf, ``Why ReLU networks yield high-confidence predictions
+far away from the training data and how to mitigate the problem,'' in \emph{CVPR}, 2019.
+\bibitem{hendrycks2017} D.~Hendrycks and K.~Gimpel, ``A baseline for detecting misclassified and out-of-distribution
+examples in neural networks,'' in \emph{ICLR}, 2017.
+\bibitem{kornblith2019} S.~Kornblith, J.~Shlens and Q.~V.~Le, ``Do better ImageNet models transfer better?'' in
+\emph{CVPR}, 2019.
+\bibitem{kraemer2015} M.~U.~G.~Kraemer \emph{et al.}, ``The global distribution of the arbovirus vectors \emph{Aedes
+aegypti} and \emph{Ae.\ albopictus},'' \emph{eLife}, vol.~4, e08347, 2015.
+\bibitem{li2020gfl} X.~Li \emph{et al.}, ``Generalized focal loss: Learning qualified and distributed bounding boxes
+for dense object detection,'' in \emph{NeurIPS}, 2020.
+\bibitem{lin2014} T.-Y.~Lin \emph{et al.}, ``Microsoft COCO: Common objects in context,'' in \emph{ECCV}, 2014.
+\bibitem{liu2022} Z.~Liu, H.~Mao, C.-Y.~Wu, C.~Feichtenhofer, T.~Darrell and S.~Xie, ``A ConvNet for the 2020s,'' in
+\emph{CVPR}, 2022.
+\bibitem{lowe2004} D.~G.~Lowe, ``Distinctive image features from scale-invariant keypoints,'' \emph{International
+Journal of Computer Vision}, vol.~60, pp.~91--110, 2004.
+\bibitem{milletari2016} F.~Milletari, N.~Navab and S.-A.~Ahmadi, ``V-Net: Fully convolutional neural networks for
+volumetric medical image segmentation,'' in \emph{3DV}, 2016.
+\bibitem{mosqvision3k} MosqVision-3K mosquito image dataset, Zenodo, DOI 10.5281/zenodo.14238701.
+\bibitem{mosquitoalert2023} Mosquito Alert Community, \emph{AI Mosquito Alert Challenge Dataset 2023}, Zenodo,
+DOI 10.5281/zenodo.15063886, CC BY-NC-SA 4.0.
+\bibitem{nasapower} NASA Prediction Of Worldwide Energy Resources (POWER). \url{https://power.larc.nasa.gov}
+\bibitem{phillips2009} S.~J.~Phillips \emph{et al.}, ``Sample selection bias and presence-only distribution models:
+implications for background and pseudo-absence data,'' \emph{Ecological Applications}, vol.~19, no.~1, 2009.
+\bibitem{ravi2024} N.~Ravi \emph{et al.}, ``SAM 2: Segment anything in images and videos,'' arXiv:2408.00714, 2024.
+\bibitem{roberts2017} D.~R.~Roberts \emph{et al.}, ``Cross-validation strategies for data with temporal, spatial,
+hierarchical, or phylogenetic structure,'' \emph{Ecography}, vol.~40, 2017.
+\bibitem{ronneberger2015} O.~Ronneberger, P.~Fischer and T.~Brox, ``U-Net: Convolutional networks for biomedical image
+segmentation,'' in \emph{MICCAI}, 2015.
+\bibitem{selvaraju2017} R.~R.~Selvaraju \emph{et al.}, ``Grad-CAM: Visual explanations from deep networks via
+gradient-based localization,'' in \emph{ICCV}, 2017.
+\bibitem{ultralytics2023} G.~Jocher, A.~Chaurasia and J.~Qiu, \emph{Ultralytics YOLOv8}, 2023.
+\url{https://github.com/ultralytics/ultralytics}
+\bibitem{vovk2005} V.~Vovk, A.~Gammerman and G.~Shafer, \emph{Algorithmic Learning in a Random World}. Springer, 2005.
+\bibitem{wilson1927} E.~B.~Wilson, ``Probable inference, the law of succession, and statistical inference,''
+\emph{Journal of the American Statistical Association}, vol.~22, pp.~209--212, 1927.
+\bibitem{zheng2020} Z.~Zheng, P.~Wang, W.~Liu, J.~Li, R.~Ye and D.~Ren, ``Distance-IoU loss: Faster and better
+learning for bounding box regression,'' in \emph{AAAI}, 2020.
+\end{thebibliography}
+
+% =====================================================================================================
+\appendix
+\section{Reproducing every number}
+\begin{itemize}[leftmargin=*]
+  \item Figures of this report: \texttt{python report/research/make\_research\_figures.py} (reads the saved result
+        files; Experiment E1 runs the frozen V1 model on CPU).
+  \item Surveillance evaluation: \texttt{python -m mosquitovision.surveillance.evaluate}, which writes
+        \path{reports/surveillance_evaluation/priority_v1/}.
+  \item Visual results: notebooks 00--05; suitability: notebooks 03 and 06; tables of the project report
+        (\texttt{report/main.tex}) list the source file of each number.
+\end{itemize}
+
+\end{document}
